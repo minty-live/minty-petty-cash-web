@@ -12,7 +12,8 @@ import { accountsApiUrl, APP_HOME, redirectToHandoff } from "@/lib/handoff";
  * next=<path>&entity_id=…&entity_name=…` (gap 4, 2026-11-09: a code, never the token). The shared
  * hook swaps the code for the token, stores it (lib/auth.ts) and forwards to `next`. Reached with
  * neither - a bookmark, a stale tab - it goes to accounts-api's re-handoff for `next`, which comes
- * back here with one. A code that cannot be swapped says so, and Continue takes that way back.
+ * back here with one. A used or run-out code takes that way back by itself, once a minute
+ * (@minty/shared v0.43); otherwise a code that cannot be swapped says so, and Continue takes it.
  */
 const backThroughHandoff = (landing: LandingParams) =>
   redirectToHandoff(landing.next, landing.entityId || undefined);
