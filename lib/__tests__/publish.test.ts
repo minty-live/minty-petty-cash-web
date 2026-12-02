@@ -5,11 +5,12 @@ import {
   MAX_POLLS,
   POLL_MS,
   SETTLE_MS,
-  archivedContacts,
   nextProgress,
   partialMessage,
   publishingLabel,
   republishedBefore,
+  restoredContacts,
+  restoredSentence,
   runPublish,
   statusEnd,
   type PublishEnd,
@@ -318,40 +319,56 @@ describe("runPublish", () => {
   });
 });
 
-describe("contacts archived in Xero (C4)", () => {
-  it("reads a 409's archived contacts, and nothing from a body without them", () => {
+describe("archived contacts the publish restored (owner, 2026-12-02)", () => {
+  it("reads a 202's restored contacts, and nothing from a body without them", () => {
     expect(
-      archivedContacts({ error: "x", archived_contacts: [{ id: "c-1", name: "Kee Wah" }] }),
+      restoredContacts({
+        publishing_status: "publishing",
+        restored_contacts: [{ id: "c-1", name: "Kee Wah" }],
+      }),
     ).toEqual([{ id: "c-1", name: "Kee Wah" }]);
-    expect(archivedContacts({ error: "Publishing already in progress. Please wait..." })).toBe(
-      null,
-    );
-    expect(archivedContacts({ archived_contacts: [] })).toBe(null);
-    expect(archivedContacts(null)).toBe(null);
+    expect(restoredContacts({ publishing_status: "publishing" })).toEqual([]);
+    expect(restoredContacts({ restored_contacts: [{ id: 1 }] })).toEqual([]);
+    expect(restoredContacts(null)).toEqual([]);
+    expect(restoredSentence("Kee Wah")).toBe("Restored Kee Wah to publish.");
   });
 
-  it("passes a refused start's archived contacts on", async () => {
-    const body = {
-      error: "Kee Wah is archived in Xero. Restore it in Xero, or map it to another contact now.",
-      archived_contacts: [{ id: "c-1", name: "Kee Wah" }],
-    };
+  it("says the restored contacts once, then polls as usual", async () => {
+    const said: unknown[] = [];
     const ends: PublishEnd[] = [];
     runPublish("r-1", {
       republish: false,
-      fetcher: (() => Promise.reject(new ApiError(409, body.error, body))) as never,
+      fetcher: ((path: string) =>
+        path.endsWith("/publish")
+          ? Promise.resolve({
+              publishing_status: "publishing",
+              restored_contacts: [{ id: "c-1", name: "Kee Wah" }],
+            })
+          : new Promise(() => undefined)) as never,
       onProgress: () => undefined,
       onEnd: (e) => ends.push(e),
+      onRestored: (contacts) => said.push(contacts),
     });
     await Promise.resolve();
     await Promise.resolve();
-    expect(ends).toEqual([
-      {
-        kind: "refused",
-        status: 409,
-        reconnect: false,
-        message: body.error,
-        archived: [{ id: "c-1", name: "Kee Wah" }],
-      },
-    ]);
+    expect(said).toEqual([[{ id: "c-1", name: "Kee Wah" }]]);
+    expect(ends).toEqual([]);
+  });
+
+  it("says nothing when nothing was restored", async () => {
+    const said: unknown[] = [];
+    runPublish("r-1", {
+      republish: false,
+      fetcher: ((path: string) =>
+        path.endsWith("/publish")
+          ? Promise.resolve({ publishing_status: "publishing", restored_contacts: [] })
+          : new Promise(() => undefined)) as never,
+      onProgress: () => undefined,
+      onEnd: () => undefined,
+      onRestored: (contacts) => said.push(contacts),
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(said).toEqual([]);
   });
 });
