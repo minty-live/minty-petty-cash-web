@@ -4,7 +4,7 @@
 // makes the line look like another one of the day. No save goes without a receipt (the user,
 // 2026-11-25): the receipt row's × takes the saved one off, and Save is refused until one is attached.
 
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -162,53 +162,50 @@ describe("the receipt row: no save without a receipt (the user, 2026-11-25)", ()
   const attach = (file: File) =>
     userEvent.upload(screen.getByLabelText("Choose a new receipt"), file);
   const save = () => userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  // the drop box shows only while there is no receipt (the owner, 2026-12-02)
+  const dropBox = () => screen.queryByRole("button", { name: /Receipt\/Document/ });
 
-  it("lists the saved receipt with Remove", async () => {
+  // the owner, 2026-12-02: Replace (swap arrows) in place of ×; a receipt is never taken off
+  const replace = (name: string) => screen.getByRole("button", { name: `Replace ${name}` });
+
+  it("lists the saved receipt with Replace, no Remove and no drop box", async () => {
     show();
 
-    expect(screen.getByRole("button", { name: "Remove paper.png" })).toBeInTheDocument();
+    expect(replace("paper.png")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
+    expect(dropBox()).toBeNull();
     expect(await screen.findByRole("img", { name: "paper.png" })).toBeInTheDocument();
   });
 
-  it("refuses Save once the saved receipt is removed, and sends nothing", async () => {
+  it("Replace opens the picker; the new receipt takes the saved one's place and is sent", async () => {
     api({ report_id: "r-1" });
+    const opened = vi.spyOn(HTMLInputElement.prototype, "click");
     const props = show();
-    await screen.findByRole("img", { name: "paper.png" });
 
-    await userEvent.click(screen.getByRole("button", { name: "Remove paper.png" }));
-    expect(screen.queryByRole("img", { name: "paper.png" })).toBeNull();
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Supplier" }), "s-abc");
-    await save();
-
-    expect(screen.getByText(MISSING)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Receipt\/Document/ })).toHaveFocus();
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(props.onSaved).not.toHaveBeenCalled();
-  });
-
-  it("saves with the new receipt attached in the removed one's place", async () => {
-    api({ report_id: "r-1" });
-    const props = show();
-    await userEvent.click(screen.getByRole("button", { name: "Remove paper.png" }));
+    await userEvent.click(replace("paper.png"));
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(opened.mock.contexts[0]).toBe(screen.getByLabelText("Choose a new receipt"));
+    opened.mockRestore();
 
     await attach(png("new.png"));
+    expect(replace("new.png")).toBeInTheDocument();
+    expect(dropBox()).toBeNull();
     await save();
 
     await waitFor(() => expect(props.onSaved).toHaveBeenCalled());
     expect((sentForms[0].get("receipt") as File).name).toBe("new.png");
   });
 
-  it("removing a new pick brings the saved receipt back", async () => {
-    api({ report_id: "r-1" });
-    const props = show();
-    await attach(png("new.png"));
+  it("a refused Replace keeps the receipt in place and says why", async () => {
+    show();
 
-    await userEvent.click(screen.getByRole("button", { name: "Remove new.png" }));
-    expect(screen.getByRole("button", { name: "Remove paper.png" })).toBeInTheDocument();
-    await changeSupplierAndSave();
+    fireEvent.change(screen.getByLabelText("Choose a new receipt"), {
+      target: { files: [new File(["GIF89a"], "cat.gif", { type: "image/gif" })] },
+    });
 
-    await waitFor(() => expect(props.onSaved).toHaveBeenCalled());
-    expect(fields(sentForms[0])).toEqual({ supplier_id: "s-abc" });
+    expect(screen.getByText("I can take PDF, JPEG, PNG, or HEIC files.")).toBeInTheDocument();
+    expect(replace("paper.png")).toBeInTheDocument();
+    expect(dropBox()).toBeNull();
   });
 
   it("refuses Save on a line that has no receipt until one is attached", async () => {

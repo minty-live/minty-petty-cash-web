@@ -13,7 +13,13 @@ import {
 } from "react";
 
 import { useAmountInput } from "@minty/shared/amountInput";
-import { canRead, outlineOf } from "@minty/shared/reader";
+import {
+  canRead,
+  confirmed,
+  outlineOf,
+  unconfirmed,
+  unconfirmedWarning,
+} from "@minty/shared/reader";
 
 import { useToast } from "@/components/flask/Toasts";
 import {
@@ -43,6 +49,7 @@ import {
   cleared,
   edited,
   entryState,
+  FIELD_NAMES,
   INFERRED_ACCOUNT_DETAIL,
   INFERRED_DETAIL,
   MISSING_TEXT,
@@ -70,7 +77,6 @@ import {
   receiptProblem,
   searchAccounts,
   searchSuppliers,
-  uploadName,
   type Account,
   type ExpenseLine,
   type RequiredField,
@@ -262,6 +268,10 @@ export function AddExpenseCard(props: AddExpenseProps) {
   // several receipts in one file - the only refusal (the user, 2026-11-25): nothing filled, and
   // an OK-only question says why
   const [refused, setRefused] = useState<EvidenceRefusal | null>(null);
+  // the owner, 2026-12-02: Add asks while suggestions are not confirmed; the fields it asked about,
+  // and the set already waved through with Add anyway (asked again only if that set changes)
+  const [unconfirmedAsk, setUnconfirmedAsk] = useState<SuggestedField[] | null>(null);
+  const wavedThrough = useRef("");
   // a wrong or poor receipt (the user, 2026-11-24) - warnings only, Add is never stopped: what the
   // read says it may be instead, and the free photo check (no AI) on the picked photo
   const [documentWarning, setDocumentWarning] = useState<DocumentWarning | null>(null);
@@ -314,10 +324,9 @@ export function AddExpenseCard(props: AddExpenseProps) {
   const pickedRef = useRef<Picked | null>(picked);
   useEffect(() => () => revoke(pickedRef.current), []);
   const file = picked?.file ?? null;
-  // Edit Expense: the saved receipt, read for its preview while no other file is picked; its row's
-  // × takes it off, and Save is then refused until one is attached (the user, 2026-11-25)
-  const [savedRemoved, setSavedRemoved] = useState(false);
-  const savedReceipt = savedRemoved ? null : (line?.receipts[0] ?? null);
+  // Edit Expense: the saved receipt, read for its preview while no other file is picked; Replace
+  // swaps it, nothing takes it off (the owner, 2026-12-02)
+  const savedReceipt = line?.receipts[0] ?? null;
   const savedUrls = useReceiptUrls(line);
   const savedGot = savedReceipt ? savedUrls[savedReceipt.id] : undefined;
   // the free photo check on every receipt picked or restored, kept with the file it is about
@@ -428,6 +437,11 @@ export function AddExpenseCard(props: AddExpenseProps) {
               setEntry((state) => cleared(state, field));
               document.getElementById(inputId)?.focus();
             }}
+            onConfirm={() => {
+              setEntry((state) => confirmed(state, field));
+              // the button goes with the line: the keyboard goes to its field
+              document.getElementById(inputId)?.focus();
+            }}
           />
         ) : null}
         {note ? (
@@ -499,6 +513,12 @@ export function AddExpenseCard(props: AddExpenseProps) {
     setErrors(new Set(missing));
     if (missing.length > 0 || (!supplier && !newSupplier) || !account || (!file && !keepsReceipt)) {
       toast("Please fill out the Required Fields", "error");
+      return false;
+    }
+    // suggestions not confirmed: ask first (the owner, 2026-12-02), unless this set was waved through
+    const open = unconfirmed(entry, SUGGESTED_ORDER);
+    if (open.length > 0 && open.join() !== wavedThrough.current) {
+      setUnconfirmedAsk(open);
       return false;
     }
     // what is on the card is what is sent: a reading still out is dropped
@@ -628,6 +648,15 @@ export function AddExpenseCard(props: AddExpenseProps) {
       <FieldMessage id={`expense_${field}_missing`}>{MISSING_TEXT[field]}</FieldMessage>
     ) : null;
 
+  // the warning on Add while suggestions are not confirmed (the owner, 2026-12-02)
+  const askWords = unconfirmedAsk
+    ? unconfirmedWarning(
+        "receipt",
+        unconfirmedAsk.map((f) => FIELD_NAMES[f]),
+        editing ? "save it" : "add the expense",
+      )
+    : null;
+
   return (
     <form
       ref={card}
@@ -654,7 +683,6 @@ export function AddExpenseCard(props: AddExpenseProps) {
         invalid={errors.has("file")}
         // the reading cat in the box's place while it reads (the user, 2026-11-26)
         busy={reader.reading ? <ReadingInBox status={readerStatus} /> : null}
-        onRemoveKept={() => setSavedRemoved(true)}
         onFile={(f) => {
           revoke(pickedRef.current);
           const next = f ? { file: f, url: URL.createObjectURL(f) } : null;
@@ -916,6 +944,25 @@ export function AddExpenseCard(props: AddExpenseProps) {
           onBack={() => setDuplicate(null)}
         />
       ) : null}
+      {unconfirmedAsk && askWords ? (
+        <QuestionDialog
+          title={askWords.title}
+          image="dont"
+          busy={false}
+          confirmLabel={editing ? "Save anyway" : "Add anyway"}
+          onConfirm={() => {
+            wavedThrough.current = unconfirmedAsk.join();
+            setUnconfirmedAsk(null);
+            void submit();
+          }}
+          onBack={() => {
+            setUnconfirmedAsk(null);
+            document.getElementById(SUGGESTED_INPUT[unconfirmedAsk[0]])?.focus();
+          }}
+        >
+          <p>{askWords.text}</p>
+        </QuestionDialog>
+      ) : null}
       {refused === "several_documents" ? (
         <QuestionDialog
           title={SEVERAL_RECEIPTS.title}
@@ -934,6 +981,15 @@ export function AddExpenseCard(props: AddExpenseProps) {
 }
 
 const AI_CAUTION_ID = "expense_ai_caution";
+
+/** The suggested fields in the card's order, and each one's input (the warning's Go back goes there). */
+const SUGGESTED_ORDER: readonly SuggestedField[] = ["amount", "description", "supplier", "account"];
+const SUGGESTED_INPUT: Record<SuggestedField, string> = {
+  amount: "expense_amount",
+  description: "expense_description",
+  supplier: "expense_contact",
+  account: "expense_account_code",
+};
 
 /* ---------- the two dropdowns ---------- */
 
@@ -1168,26 +1224,26 @@ function revoke(picked: Picked | null) {
 
 const UPLOAD_ICON =
   "M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12";
-const DONE_ICON = "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z";
 
 /**
  * Flask's `#uploadArea`: a dashed box to click or drop a receipt on, PDF / JPEG / PNG / HEIC up
- * to 10MB; with a receipt it turns green and names it. Above it, the receipt is previewed as
+ * to 10MB, drawn only while there is no receipt - before a new expense's first one, or on an old
+ * line saved without one (the owner, 2026-12-02). Above it, the receipt is previewed as
  * Bills' Add Payment previews an attachment (the user, 2026-11-24; `@minty/shared/filePreview`):
  * its name and size, the photo or every PDF page drawn in a grey pane, and View full in the
  * pane's corner opening it full screen on this page. Under the pane the file sits in a row
- * (`ReceiptRow`, as Bills lists an uploaded file) with × (the user, 2026-11-25): on a picked file
- * it takes it off (Edit Expense's saved receipt comes back), on the saved receipt it calls
- * `onRemoveKept`, and Add / Save are refused with `RECEIPT_MISSING` under the box until one is
- * attached. Edit Expense previews the saved receipt (`saved`) until another is picked. `children` sit right under the box (the receipt reader's "Reading the
- * receipt…", where Flask put it).
+ * (`ReceiptRow`, as Bills lists an uploaded file) with Replace (swap arrows; the owner,
+ * 2026-12-02 - in place of ×): it opens the picker, and the file picked takes the old one's place;
+ * a refused or cancelled pick leaves the receipt as it was. A receipt is never taken off. Add / Save
+ * are refused with `RECEIPT_MISSING` under the box while there is none. Edit Expense previews the
+ * saved receipt (`saved`) until another is picked. `children` sit right under the box (the receipt
+ * reader's "Reading the receipt…", where Flask put it).
  */
 function ReceiptDrop({
   picked,
   kept = null,
   saved,
   invalid,
-  onRemoveKept,
   onFile,
   busy = null,
   children,
@@ -1203,17 +1259,16 @@ function ReceiptDrop({
   /** Edit Expense: the saved receipt once read (`useReceiptUrls`), for its preview. */
   saved?: { item: AttachmentPreviewItem | null; failed: boolean } | null;
   invalid: boolean;
-  /** Edit Expense: the saved receipt's ×. */
-  onRemoveKept?: () => void;
-  onFile: (file: File | null) => void;
+  onFile: (file: File) => void;
   children?: ReactNode;
 }) {
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
-  const box = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
   const [viewing, setViewing] = useState(false);
   const file = picked?.file ?? null;
+  // the box is drawn only while there is no receipt (the owner, 2026-12-02)
+  const attached = Boolean(file || kept);
 
   // the picked file, else the saved receipt once its bytes are here
   let shown: { item: AttachmentPreviewItem; size?: number } | null = null;
@@ -1224,9 +1279,8 @@ function ReceiptDrop({
     if (files.length === 0) return; // the picker was cancelled: the file stays
     const problem = receiptProblem(files, how);
     if (problem) {
+      // the receipt in place stays (the owner, 2026-12-02: Replace never leaves an expense without one)
       toast(problem, "error");
-      // Flask's picker clears what was there; a refused drop leaves it be
-      if (how === "picked") onFile(null);
       return;
     }
     onFile(files[0]);
@@ -1234,12 +1288,6 @@ function ReceiptDrop({
 
   // the row's file: the picked one, else Edit Expense's saved one
   const rowName = file?.name ?? kept;
-  function remove() {
-    if (file) onFile(null);
-    else onRemoveKept?.();
-    // the × is gone: the keyboard goes back to the box
-    box.current?.focus();
-  }
 
   const isFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
 
@@ -1260,8 +1308,6 @@ function ReceiptDrop({
 
   let look: string;
   if (dragging) look = "border-2 border-dashed border-flask-blue-500 bg-flask-blue-50 p-6";
-  else if (file || kept)
-    look = "border-2 border-dashed border-flask-upload-ok bg-flask-upload-ok-bg p-6";
   else
     look = `border-2 border-dashed ${invalid ? "border-flask-red-500" : "border-flask-gray-300"} bg-flask-gray-50 p-6 hover:bg-flask-hover`;
 
@@ -1283,18 +1329,18 @@ function ReceiptDrop({
           {saved?.failed ? "This receipt can't be shown here." : "Loading preview…"}
         </div>
       ) : null}
-      {rowName ? (
-        <ReceiptRow name={rowName} onRemove={file || onRemoveKept ? remove : undefined} />
-      ) : null}
+      {rowName ? <ReceiptRow name={rowName} onReplace={() => input.current?.click()} /> : null}
       {busy ? (
         <>
           {busy}
           {/* the picker stays in the page (tests reach it by its id); nothing opens it meanwhile */}
           {picker}
         </>
+      ) : attached ? (
+        // a receipt is attached: no box, the picker stays for the reader and the tests
+        picker
       ) : (
         <div
-          ref={box}
           role="button"
           tabIndex={0}
           aria-labelledby="receipt_label"
@@ -1329,46 +1375,20 @@ function ReceiptDrop({
           className={`relative cursor-pointer overflow-hidden rounded-flask-md text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flask-focus ${look}`}
         >
           <svg
-            className={`mx-auto mb-4 h-12 w-12 ${(file || kept) && !dragging ? "text-flask-upload-ok" : "text-flask-gray-400"}`}
+            className="mx-auto mb-4 h-12 w-12 text-flask-gray-400"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
             aria-hidden="true"
           >
-            {(file || kept) && !dragging ? (
-              <path strokeLinecap="round" strokeLinejoin="round" d={DONE_ICON} />
-            ) : (
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={UPLOAD_ICON} />
-            )}
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={UPLOAD_ICON} />
           </svg>
-          {file && !dragging ? (
-            <>
-              <p className="text-sm font-medium text-flask-upload-ok [overflow-wrap:anywhere]">
-                &quot;{uploadName(file.name)}&quot; Uploaded
-              </p>
-              <p id="receipt_hint" className="mt-1 text-xs text-flask-gray-500">
-                Click to change files
-              </p>
-            </>
-          ) : kept && !dragging ? (
-            <>
-              <p className="text-sm font-medium text-flask-upload-ok [overflow-wrap:anywhere]">
-                &quot;{uploadName(kept)}&quot; Attached
-              </p>
-              <p id="receipt_hint" className="mt-1 text-xs text-flask-gray-500">
-                Click to change files
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="text-sm font-medium text-flask-gray-700">
-                Click to upload or drag and drop
-              </p>
-              <p id="receipt_hint" className="mt-1 text-xs text-flask-gray-500">
-                PDF, JPEG, PNG, HEIC (Max 10MB)
-              </p>
-            </>
-          )}
+          <p className="text-sm font-medium text-flask-gray-700">
+            Click to upload or drag and drop
+          </p>
+          <p id="receipt_hint" className="mt-1 text-xs text-flask-gray-500">
+            PDF, JPEG, PNG, HEIC (Max 10MB)
+          </p>
           {picker}
         </div>
       )}

@@ -1252,7 +1252,7 @@ test("Edit Details: a line sends only what changed; a new account renames it", a
   await expect(page.getByText("Updated", { exact: true })).toBeVisible();
 });
 
-test("Edit Details: the receipt row's × takes the saved receipt off; Save waits for a new one (the user, 2026-11-25)", async ({
+test("Edit Details: the receipt row's Replace swaps the saved receipt; the new one is sent (the owner, 2026-12-02)", async ({
   page,
 }) => {
   const answer = edited({});
@@ -1262,22 +1262,18 @@ test("Edit Details: the receipt row's × takes the saved receipt off; Save waits
     .click();
   const modal = dialog(page);
   await expect(modal.getByRole("img", { name: "e1.png" })).toBeVisible();
+  // no box while the receipt is attached (the owner, 2026-12-02)
+  await expect(modal.getByText("Click to upload")).toHaveCount(0);
 
-  await modal.getByRole("button", { name: "Remove e1.png" }).click();
-  await expect(modal.getByRole("img", { name: "e1.png" })).toHaveCount(0);
-  await expect(modal.getByText("Click to upload")).toBeVisible();
-  await modal.getByLabel("Description").fill("Team lunch");
-  await modal.getByRole("button", { name: "Save changes" }).click();
-  await expect(
-    modal.getByText("The receipt is still missing. Attach a receipt to continue."),
-  ).toBeVisible();
+  await expect(modal.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
+
+  const chooser = page.waitForEvent("filechooser");
+  await modal.getByRole("button", { name: "Replace e1.png" }).click();
+  await (await chooser).setFiles({ name: "new.png", mimeType: "image/png", buffer: PNG });
+  await expect(modal.getByRole("button", { name: "Replace new.png" })).toBeVisible();
+  await expect(modal.getByText("Click to upload")).toHaveCount(0);
   expect(sent.edits).toEqual([]);
   await expectNoHorizontalScroll(page);
-
-  await modal
-    .locator('input[type="file"]')
-    .setInputFiles({ name: "new.png", mimeType: "image/png", buffer: PNG });
-  await expect(modal.getByRole("button", { name: "Remove new.png" })).toBeVisible();
   await modal.getByRole("button", { name: "Save changes" }).click();
   await expect(toast(page, "Expense updated successfully!")).toBeVisible();
   expect(sent.edits[0].form ?? "").toMatch(/name="receipt"; filename="new.png"/);
@@ -1315,7 +1311,7 @@ test("Edit Details: a receipt is checked before it is sent - one PDF, JPEG or PN
     buffer: Buffer.from("%PDF-1.4"),
   });
   // the new pick in the receipt row, with its Remove (the user, 2026-11-25)
-  await expect(modal.getByRole("button", { name: "Remove receipt.pdf" })).toBeVisible();
+  await expect(modal.getByRole("button", { name: "Replace receipt.pdf" })).toBeVisible();
   await expect(modal.getByText("Files need to be under 10MB.")).toHaveCount(0);
   await modal.getByRole("button", { name: "Save changes" }).click();
   await expect(toast(page, "Expense updated successfully!")).toBeVisible();

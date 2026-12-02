@@ -188,7 +188,7 @@ const LABELS: Record<SuggestedField, string> = {
   description: "Description",
 };
 
-const FIELD_NAMES: Record<SuggestedField, string> = {
+export const FIELD_NAMES: Record<SuggestedField, string> = {
   amount: "amount",
   supplier: "supplier",
   account: "account",

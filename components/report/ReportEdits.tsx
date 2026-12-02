@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { guardLeave, useLeaveGuard } from "@minty/shared/leaveGuard";
 
@@ -20,13 +12,7 @@ import { ReceiptRow } from "@/components/report/ReceiptRow";
 import { FieldMessage } from "@/components/report/ReportChrome";
 import { ApiError, pettyCashFetch } from "@/lib/apiClient";
 import { CONFIRM_DUPLICATE, duplicatesOf, type DuplicateWarning } from "@/lib/duplicates";
-import {
-  RECEIPT_ACCEPT,
-  RECEIPT_MISSING,
-  uploadName,
-  type Account,
-  type Supplier,
-} from "@/lib/expenses";
+import { RECEIPT_ACCEPT, RECEIPT_MISSING, type Account, type Supplier } from "@/lib/expenses";
 import { formatMoney } from "@/lib/money";
 import {
   EDIT_SAVED,
@@ -402,19 +388,18 @@ function withCurrent<T extends { id: string }>(list: T[], current: T | null): T[
 /**
  * Expense Details with Flask's editor in place of the grey box: the receipt and "Amount Paid"
  * (never editable), then Description, Supplier and Account Code (Flask's selects, from the read's
- * `options`), Receipt/Document ("Click to change files", one PDF, JPEG or PNG of 10 MB at most,
- * checked before it is sent) and "Save changes". Only what changed is sent. Escape or a click
+ * `options`), Receipt/Document (one PDF, JPEG or PNG of 10 MB at most, checked before it is sent;
+ * the "Click to upload" box only while there is no receipt - the owner, 2026-12-02) and "Save changes". Only what changed is sent. Escape or a click
  * outside keeps an editor with changes open (Flask's toast); Close with changes asks "Leave without
  * saving?" (owner, 2026-11-17; Flask's discarded them). A changed supplier that makes the line look
  * like another of the day is DUP1's 409: `DuplicateDialog` asks, and Save anyway resends the same
  * changes with `confirm_duplicate=true`.
  *
- * The receipt sits in a row (`ReceiptRow`, as Bills lists an uploaded file) with × (the user,
- * 2026-11-25): on a new pick it takes it off and the saved receipt comes back; on the saved one it
- * takes that off too (and out of the preview above). No line is saved without a receipt: Save is
- * then refused with `RECEIPT_MISSING` under the box until one is attached - also on an old line
- * that never had one. The API keeps the saved receipt unless another is sent, so nothing is lost
- * until a new one is saved.
+ * The receipt sits in a row (`ReceiptRow`, as Bills lists an uploaded file) with Replace (swap
+ * arrows; the owner, 2026-12-02 - in place of ×): the file picked takes the saved one's place, and
+ * a refused or cancelled pick leaves what was there. A receipt is never taken off. An old line that
+ * never had one shows the box, and Save is refused with `RECEIPT_MISSING` until one is attached. The
+ * API keeps the saved receipt unless another is sent, so nothing is lost until a new one is saved.
  */
 export function LineEditor({
   report,
@@ -441,14 +426,7 @@ export function LineEditor({
   const [accountId, setAccountId] = useState(line.account?.id ?? "");
   const [receipt, setReceipt] = useState<File | null>(null);
   const [receiptRefused, setReceiptRefused] = useState<string | null>(null);
-  // the saved receipt's × (the user, 2026-11-25): gone from the row and the preview until saved
-  const [savedRemoved, setSavedRemoved] = useState(false);
-  const saved = savedRemoved ? null : (line.receipts[0] ?? null);
-  // one identity per state: the preview above reads its receipts by this line's identity
-  const shownLine = useMemo(
-    () => (savedRemoved ? { ...line, receipts: [] } : line),
-    [line, savedRemoved],
-  );
+  const saved = line.receipts[0] ?? null;
   const [refused, setRefused] = useState<{ field: LineField; message: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [duplicate, setDuplicate] = useState<{ warning: DuplicateWarning; form: FormData } | null>(
@@ -481,16 +459,8 @@ export function LineEditor({
     const problem = editReceiptProblem(file);
     setRefused(null);
     setReceiptRefused(problem);
-    setReceipt(problem ? null : file);
-  }
-
-  function removeReceipt() {
-    if (receipt) {
-      setReceipt(null);
-      setReceiptRefused(null);
-    } else setSavedRemoved(true);
-    // the × is gone: the keyboard goes back to the box
-    receiptBox.current?.focus();
+    // a refused pick leaves the receipt in place (the owner, 2026-12-02: Replace never takes it off)
+    if (!problem) setReceipt(file);
   }
 
   async function save(event: FormEvent) {
@@ -631,36 +601,33 @@ export function LineEditor({
           Receipt/Document
         </span>
         {receipt || saved ? (
-          <ReceiptRow name={receipt?.name ?? saved?.name ?? ""} onRemove={removeReceipt} />
-        ) : null}
-        <button
-          ref={receiptBox}
-          type="button"
-          aria-labelledby="editExpFiles_label editExpFileText"
-          aria-describedby={receiptMessage ? "editExpFiles_message" : "editExpFiles_hint"}
-          onClick={() => fileInput.current?.click()}
-          className={`block w-full cursor-pointer rounded-flask-lg border-2 border-dashed p-4 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flask-focus ${
-            receiptMessage
-              ? "border-flask-red-500 bg-flask-gray-50 hover:bg-flask-hover"
-              : receipt
-                ? "border-flask-upload-ok bg-flask-upload-ok-bg"
-                : "border-flask-gray-300 bg-flask-gray-50 hover:bg-flask-hover"
-          }`}
-        >
-          <span
-            id="editExpFileText"
-            className="block text-sm text-flask-gray-500 [overflow-wrap:anywhere]"
+          <ReceiptRow
+            name={receipt?.name ?? saved?.name ?? ""}
+            onReplace={() => fileInput.current?.click()}
+          />
+        ) : (
+          // only while there is no receipt (the owner, 2026-12-02)
+          <button
+            ref={receiptBox}
+            type="button"
+            aria-labelledby="editExpFiles_label editExpFileText"
+            aria-describedby={receiptMessage ? "editExpFiles_message" : "editExpFiles_hint"}
+            onClick={() => fileInput.current?.click()}
+            className={`block w-full cursor-pointer rounded-flask-lg border-2 border-dashed p-4 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flask-focus ${
+              receiptMessage ? "border-flask-red-500" : "border-flask-gray-300"
+            } bg-flask-gray-50 hover:bg-flask-hover`}
           >
-            {receipt
-              ? uploadName(receipt.name)
-              : saved
-                ? "Click to change files"
-                : "Click to upload"}
-          </span>
-          <span id="editExpFiles_hint" className="mt-1 block text-xs text-flask-gray-400">
-            PDF, JPEG, PNG, HEIC (Max 10MB)
-          </span>
-        </button>
+            <span
+              id="editExpFileText"
+              className="block text-sm text-flask-gray-500 [overflow-wrap:anywhere]"
+            >
+              Click to upload
+            </span>
+            <span id="editExpFiles_hint" className="mt-1 block text-xs text-flask-gray-400">
+              PDF, JPEG, PNG, HEIC (Max 10MB)
+            </span>
+          </button>
+        )}
         <input
           ref={fileInput}
           type="file"
@@ -692,7 +659,7 @@ export function LineEditor({
   return (
     <>
       <ExpenseDetailsModal
-        line={shownLine}
+        line={line}
         code={report.currency_code}
         // Close with changes asks "Leave without saving?" (owner, 2026-11-17; Flask discarded them)
         onClose={() => guardLeave(onClose)}

@@ -119,11 +119,6 @@ export function receiptProblem(files: PickedFile[], how: "picked" | "dropped"): 
  */
 export const RECEIPT_MISSING = "The receipt is still missing. Attach a receipt to continue.";
 
-/** A receipt's file name in the upload box: cut to 27 characters and "..." past 30. */
-export function uploadName(name: string): string {
-  return name.length > 30 ? `${name.slice(0, 27)}...` : name;
-}
-
 /** The API's limit on a new contact's name (`MAX_SUPPLIER_NAME` in `routes/expenses.py`). */
 export const MAX_SUPPLIER_NAME = 150;
 

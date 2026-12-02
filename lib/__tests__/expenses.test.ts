@@ -11,7 +11,6 @@ import {
   receiptProblem,
   searchAccounts,
   searchSuppliers,
-  uploadName,
   type AddForm,
   type ExpenseLine,
 } from "@/lib/expenses";
@@ -107,14 +106,6 @@ describe("receiptProblem", () => {
     expect(
       receiptProblem([file("a.png", "image/png"), file("b.png", "image/png")], "dropped"),
     ).toBe("Only one file is allowed per expense.");
-  });
-});
-
-describe("uploadName", () => {
-  it("cuts a long name to 27 characters", () => {
-    expect(uploadName("receipt.pdf")).toBe("receipt.pdf");
-    expect(uploadName("a".repeat(30))).toBe("a".repeat(30));
-    expect(uploadName(`${"a".repeat(28)}.pdf`)).toBe(`${"a".repeat(27)}...`);
   });
 });
 

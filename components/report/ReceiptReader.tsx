@@ -35,6 +35,7 @@ import {
 import { pettyCashFetch } from "@/lib/apiClient";
 import {
   CLEAR_LABEL,
+  FIELD_NAMES,
   RECEIPT_LATCH,
   suggestedText,
   USE_LABEL,
@@ -143,6 +144,7 @@ export function SuggestedLine({
   detail,
   check = false,
   onClear,
+  onConfirm,
 }: {
   id: string;
   field: SuggestedField;
@@ -151,6 +153,8 @@ export function SuggestedLine({
   detail?: string | null;
   check?: boolean;
   onClear: () => void;
+  /** Confirm (the owner, 2026-12-02): the suggestion is right - the value stays, its line goes. Amber lines only. */
+  onConfirm?: () => void;
 }) {
   const said = check ? PLEASE_CHECK : suggestedText(field, band);
   return (
@@ -160,6 +164,9 @@ export function SuggestedLine({
       clearLabel={CLEAR_LABEL}
       onClear={onClear}
       tone={check ? "check" : "suggested"}
+      // only on an amber line, where the read is unsure (the owner, 2026-12-02)
+      onConfirm={check ? onConfirm : undefined}
+      confirmLabel={`Confirm the ${FIELD_NAMES[field]}`}
     />
   );
 }
