@@ -30,6 +30,8 @@ export type DailyReport = {
   xero_integrated: boolean;
   /** Ever sent to Xero (an edit after a publish clears `xero_integrated`, not this). */
   was_published: boolean;
+  /** Changed since it went to Xero: the page says so, a publish warns (owner, 2026-12-01). */
+  updated_after_publish: boolean;
   /** Its entries are recorded for the company's Xero organisation: a delete takes them out (2026-11-17). */
   xero_removable: boolean;
   kpis: { total_sales: number; total_expenses: number; cash_position: number };
@@ -96,6 +98,8 @@ export type ReportOutcome = {
     published_at: string | null;
     xero_integrated: boolean;
     was_published: boolean;
+    /** Changed since it went to Xero: the page says so (owner, 2026-12-01). */
+    updated_after_publish: boolean;
   };
   can_publish: boolean;
   is_today: boolean;
@@ -192,6 +196,16 @@ export const DELETED = "That report's deleted.";
 export const EDIT_PUBLISHED = {
   title: "This report is in Xero.",
   body: "Your changes reach Xero only when you publish the report again.",
+} as const;
+
+/**
+ * Said on a report edited after a publish (the API's `updated_after_publish`; owner, 2026-12-01):
+ * Xero holds the copy from before the edit until it is published again. Its view, its step views
+ * (outside Edit Details, where `EDIT_PUBLISHED` says it) and the Submitted page.
+ */
+export const UPDATED_AFTER_PUBLISH = {
+  title: "Updated after publishing",
+  body: "This report has changed since it was published to Xero. Publish it again so Xero matches.",
 } as const;
 
 /** The API's limit on a line's description (`MAX_DESCRIPTION` in `report_edits.py`). */

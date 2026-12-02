@@ -44,6 +44,7 @@ const row = (over: Partial<HistoryRow> = {}): HistoryRow => ({
   published_at: null,
   created_at: "2026-10-13T01:30:00+00:00",
   was_published: false,
+  updated_after_publish: false,
   xero_removable: false,
   permissions: { edit: false, delete: false, edit_details: false },
   ...over,
@@ -200,6 +201,12 @@ describe("a row, as Flask's original history draws it", () => {
     ).toBe("Draft");
     expect(historyBadge(row())).toBe("Submitted");
     expect(historyBadge(row({ status_label: "Publishing to Xero" }))).toBe("Submitted");
+  });
+
+  it("badges a report edited after a publish Updated (owner, 2026-12-01)", () => {
+    expect(
+      historyBadge(row({ status_label: "Updated", status_tone: "warning" })),
+    ).toBe("Updated");
   });
 
   it("stamps as Flask did, in Hong Kong: published, submitted, else when the day was started", () => {

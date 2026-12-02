@@ -218,6 +218,19 @@ test("only what arrives is drawn: no history, no yesterday, no expenses, no diff
   await expectNoHorizontalScroll(page);
 });
 
+test("a report edited after a publish is badged Updated (owner, 2026-12-01)", async ({
+  page,
+}) => {
+  await stub(page, {
+    json: shared({ status_label: "Updated", status_tone: "warning" }),
+  });
+  await page.goto(PAGE);
+  await expect(
+    page.locator("[data-phone-card-band]").getByText("Updated", { exact: true }),
+  ).toBeVisible();
+  await expectNoHorizontalScroll(page);
+});
+
 test("a link that doesn't work: Flask's sentence, and nothing of the API's answer or the address", async ({
   page,
 }) => {

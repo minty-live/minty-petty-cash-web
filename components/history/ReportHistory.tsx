@@ -598,14 +598,16 @@ function HistoryEntry({
   const sales = historyAmount(row.total_sales, currencyCode);
   const expenses = historyAmount(row.total_expenses, currencyCode);
   const republish = badge === "Published" || badge === "Publish failed";
-  // Flask's rule: Republish always confirms, saying it is in Xero only for a report fully in Xero
-  // (a partly published one is re-sent selectively); Publish confirms only for one edited after a publish
+  // Flask's rule: Republish always confirms, saying it was published before only for a report fully
+  // in Xero (a partly published one is re-sent selectively); Publish confirms only for one edited
+  // after a publish. "Published before" names when (owner, 2026-12-01).
+  const publishedAt = row.published_at;
   const ask: PublishAsk = {
     reportId: row.id,
     confirm: republish
-      ? { inXero: badge === "Published" }
+      ? { inXero: badge === "Published", publishedAt }
       : row.was_published
-        ? { inXero: true }
+        ? { inXero: true, publishedAt }
         : null,
   };
 

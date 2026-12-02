@@ -903,9 +903,18 @@ function editable(over: Json = {}): Json {
   });
 }
 
-/** An edit's answer: the report out of Xero (Flask's `mark_diverged_from_xero`), with `cash` / `expenses` changed. */
+/**
+ * An edit's answer: the report out of Xero (Flask's `mark_diverged_from_xero`), its last publish
+ * kept, so it reads "Updated" (owner, 2026-12-01), with `cash` / `expenses` changed.
+ */
 function edited(over: Json): Json {
-  return editable({ xero_integrated: false, status_label: "Submitted", ...over });
+  return editable({
+    xero_integrated: false,
+    status_label: "Updated",
+    status_tone: "warning",
+    updated_after_publish: true,
+    ...over,
+  });
 }
 
 async function openDetails(page: Page, h: Handlers = {}) {
@@ -1103,9 +1112,12 @@ test("Edit Details: the reason saves in place, the page redraws and the report l
       form: null,
     },
   ]);
-  await expect(page.getByText("Submitted", { exact: true })).toBeVisible();
+  await expect(page.getByText("Updated", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Done editing" }).click();
   await expect(page.getByText("Courier, paid from the till")).toBeVisible();
+  // out of the mode, the edit since the publish is said (owner, 2026-12-01)
+  await expect(page.getByText("This report has changed since it was published to Xero. Publish it again so Xero matches.")).toBeVisible();
+  await expect(page.getByText("This report is in Xero.", { exact: true })).toHaveCount(0);
 });
 
 test("Edit Details: the reason is checked as it is typed - 300 characters, never emptied while short", async ({
@@ -1233,7 +1245,7 @@ test("Edit Details: a line sends only what changed; a new account renames it", a
   expect(form).not.toContain('name="receipt"');
   // redrawn from the answer: the line is named after its new account, the report out of Xero
   await expect(linesCard(page).getByRole("button", { name: /^Cleaning/ })).toHaveCount(2);
-  await expect(page.getByText("Submitted", { exact: true })).toBeVisible();
+  await expect(page.getByText("Updated", { exact: true })).toBeVisible();
 });
 
 test("Edit Details: the receipt row's × takes the saved receipt off; Save waits for a new one (the user, 2026-11-25)", async ({
@@ -1383,4 +1395,38 @@ test("Edit Details: Escape keeps an editor with changes open (Flask's toast); Cl
   await page.keyboard.press("Escape");
   await expect(dialog(page)).toHaveCount(0);
   expect(sent.edits).toEqual([]);
+});
+
+test("a report edited after a publish: its badge and note say so; a report in Xero has neither (owner, 2026-12-01)", async ({
+  page,
+}) => {
+  await openView(page, {
+    report: reportAnswer({
+      publishing_status: "completed",
+      published_at: "2026-10-13T13:00:00+00:00",
+      xero_integrated: false,
+      was_published: true,
+      updated_after_publish: true,
+      status_label: "Updated",
+      status_tone: "warning",
+    }),
+  });
+  await expect(page.getByText("Updated", { exact: true })).toBeVisible();
+  await expect(page.getByText("This report has changed since it was published to Xero. Publish it again so Xero matches.")).toBeVisible();
+  await expectNoHorizontalScroll(page);
+});
+
+test("a report in Xero, unchanged since: no Updated note", async ({ page }) => {
+  await openView(page, {
+    report: reportAnswer({
+      publishing_status: "completed",
+      xero_integrated: true,
+      was_published: true,
+      updated_after_publish: false,
+      status_label: "Published to Xero",
+      status_tone: "success",
+    }),
+  });
+  await expect(page.getByText("Published", { exact: true })).toBeVisible();
+  await expect(page.getByText("This report has changed since it was published to Xero. Publish it again so Xero matches.")).toHaveCount(0);
 });

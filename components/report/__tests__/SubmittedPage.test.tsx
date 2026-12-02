@@ -41,6 +41,7 @@ const outcome = (overrides: Partial<ReportOutcome>): ReportOutcome =>
       published_at: null,
       xero_integrated: false,
       was_published: false,
+      updated_after_publish: false,
     },
     can_publish: true,
     is_today: false,
@@ -89,5 +90,43 @@ describe("Continue to next day report", () => {
       expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/\/petty-cash$/)),
     );
     expect(sessionStorage.getItem("petty_cash_next_day")).toBe("2026-11-03");
+  });
+});
+
+describe("a report edited after a publish (owner, 2026-12-01)", () => {
+  const edited = {
+    publishing_status: "completed",
+    published_at: "2026-11-28T07:04:00+00:00",
+    xero_integrated: false,
+    was_published: true,
+    updated_after_publish: true,
+  };
+
+  it("says it changed since it was published, above Publish to Xero", async () => {
+    await show(outcome({ xero: edited }));
+
+    expect(screen.getByText("Updated after publishing")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "This report has changed since it was published to Xero. Publish it again so Xero matches.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("warns, with the date, before publishing it again", async () => {
+    await show(outcome({ xero: edited }));
+
+    await userEvent.click(screen.getByRole("button", { name: /Publish to Xero/ }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Republish Report" });
+    expect(dialog).toHaveTextContent(
+      "This report has already been published to Xero (on 28 Nov 2026 15:04). Publishing again updates its entries there.",
+    );
+  });
+
+  it("says nothing of the kind on a report never published", async () => {
+    await show(outcome({}));
+
+    expect(screen.queryByText("Updated after publishing")).not.toBeInTheDocument();
   });
 });

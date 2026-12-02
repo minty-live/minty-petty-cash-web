@@ -243,6 +243,11 @@ describe("sharedBadge - Flask's header badge from the status", () => {
     ],
     ["info", "Submitted", { xero_integrated: false, publishing_status: null, status: "submitted" }],
     [
+      "warning",
+      "Updated",
+      { xero_integrated: false, publishing_status: "completed", status: "submitted" },
+    ],
+    [
       "info",
       "Publishing to Xero",
       { xero_integrated: false, publishing_status: null, status: "submitted" },

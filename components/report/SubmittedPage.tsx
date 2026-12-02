@@ -6,14 +6,24 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { useToast } from "@/components/flask/Toasts";
 import { usePublish } from "@/components/report/Publish";
-import { ShareButton, ShareModal, useShareLink } from "@/components/report/ReportActions";
+import {
+  AmberNote,
+  ShareButton,
+  ShareModal,
+  useShareLink,
+} from "@/components/report/ReportActions";
 import { LoadingOverlay } from "@/components/report/ReportChrome";
 import { ApiError, pettyCashFetch } from "@/lib/apiClient";
 import { getAuth } from "@/lib/auth";
 import { pettyCashHome } from "@/lib/companyPages";
 import { futureDayProblem } from "@/lib/dashboard";
 import { setNextDay } from "@/lib/flash";
-import { publishLabel, submittedHeading, type ReportOutcome } from "@/lib/report";
+import {
+  publishLabel,
+  submittedHeading,
+  UPDATED_AFTER_PUBLISH,
+  type ReportOutcome,
+} from "@/lib/report";
 import { useAuth } from "@/lib/useAuth";
 import { stepHref } from "@/lib/wizardPages";
 
@@ -187,6 +197,14 @@ function Submitted({
       </div>
 
       <div className="w-full max-w-md space-y-3 pt-8">
+        {/* edited since its publish: Xero holds the copy from before (owner, 2026-12-01) */}
+        {outcome.xero.updated_after_publish ? (
+          <AmberNote
+            className="text-left"
+            title={UPDATED_AFTER_PUBLISH.title}
+            body={UPDATED_AFTER_PUBLISH.body}
+          />
+        ) : null}
         {outcome.can_publish ? (
           <button
             type="button"
@@ -194,7 +212,9 @@ function Submitted({
             onClick={() =>
               publish.ask({
                 reportId: outcome.report_id,
-                confirm: outcome.xero.was_published ? { inXero: true } : null,
+                confirm: outcome.xero.was_published
+                  ? { inXero: true, publishedAt: outcome.xero.published_at }
+                  : null,
               })
             }
             disabled={busy !== null || publish.busy}

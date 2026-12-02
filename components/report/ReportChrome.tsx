@@ -10,14 +10,16 @@ const BADGE = "shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-xs font-me
 
 /**
  * The report status pills' tones, from @minty/shared's Part 13 status roles (owner, 2026-11-18):
- * Draft neutral, Submitted info, Published (to Xero) success, Publish failed danger. Report history
- * draws its badges with the same tones.
+ * Draft neutral, Submitted info, Published (to Xero) success, Publish failed danger; Updated
+ * (edited since it went to Xero, owner 2026-12-01) warning. Report history draws its
+ * badges with the same tones.
  */
 export const BADGE_TONE = {
   Published: { bg: "bg-status-success-bg", ink: "text-status-success-ink" },
   "Publish failed": { bg: "bg-status-danger-bg", ink: "text-status-danger-ink" },
   Draft: { bg: "bg-status-neutral-bg", ink: "text-status-neutral-ink" },
   Submitted: { bg: "bg-status-info-bg", ink: "text-status-info-ink" },
+  Updated: { bg: "bg-status-warning-bg", ink: "text-status-warning-ink" },
 } as const;
 
 function Badge({ label }: { label: keyof typeof BADGE_TONE }) {
@@ -27,12 +29,15 @@ function Badge({ label }: { label: keyof typeof BADGE_TONE }) {
 
 /**
  * Flask's report header badge (`components/report_draft_header_badge.html`): Published (sent to
- * Xero), Publish failed, Draft (a draft, or a report not started yet), else Submitted.
+ * Xero), Publish failed, Draft (a draft, or a report not started yet), Updated (the API's
+ * `report_status`: submitted, out of Xero, its last publish completed - an edit since), else
+ * Submitted.
  */
 export function ReportBadge({ draft }: { draft: OpeningPage["draft"] }) {
   if (draft?.xero_integrated) return <Badge label="Published" />;
   if (draft?.publishing_status === "failed") return <Badge label="Publish failed" />;
   if (!draft || draft.status === "draft") return <Badge label="Draft" />;
+  if (draft.publishing_status === "completed") return <Badge label="Updated" />;
   return <Badge label="Submitted" />;
 }
 

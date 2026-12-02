@@ -480,6 +480,30 @@ test("a step page in Edit Details on a report that has been to Xero says so", as
   ).toBeVisible();
 });
 
+test("a step page of a report edited after a publish says so; in Edit Details the Xero note takes its place", async ({
+  page,
+}) => {
+  await stub(
+    page,
+    reportAnswer({
+      was_published: true,
+      xero_integrated: false,
+      publishing_status: "completed",
+      updated_after_publish: true,
+      status_label: "Updated",
+      status_tone: "warning",
+    }),
+  );
+  await enter(page, view("cash-count"));
+  await expect(page.getByText("Updated", { exact: true })).toBeVisible();
+  const note = page.getByText("This report has changed since it was published to Xero. Publish it again so Xero matches.");
+  await expect(note).toBeVisible();
+  await editButton(page).click();
+  // one note at a time: editing says the changes reach Xero on a publish
+  await expect(page.getByText("This report is in Xero.", { exact: true })).toBeVisible();
+  await expect(note).toHaveCount(0);
+});
+
 test("moving between steps, then Close, closes the report - not the step before, nor Ending", async ({
   page,
 }) => {

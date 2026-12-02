@@ -196,18 +196,21 @@ export function parseSharedReport(body: unknown): SharedReport | null {
 
 /**
  * Flask's header badge (`ReportBadge`) from the read's status pill (Minty `daily_closing.report_status`):
- * Published for "Published to Xero" (success), Publish failed (danger), Draft (neutral), else
- * Submitted - a publish under way included, as Flask's badge had it.
+ * Published for "Published to Xero" (success), Publish failed (danger), Draft (neutral), Updated
+ * (warning; published, then edited - owner 2026-12-01), else Submitted - a publish under way included, as
+ * Flask's badge had it.
  */
 export function sharedBadge(tone: string, label: string): NonNullable<OpeningPage["draft"]> {
   const published = tone === "success" || label === "Published to Xero";
   const failed = !published && (tone === "danger" || label === "Publish failed");
+  const updated =
+    !published && !failed && (tone === "warning" || label === "Updated");
   return {
     id: "",
     status: tone === "neutral" || label === "Draft" ? "draft" : "submitted",
     current_section: null,
     completed_sections: [],
     xero_integrated: published,
-    publishing_status: published ? "completed" : failed ? "failed" : null,
+    publishing_status: published || updated ? "completed" : failed ? "failed" : null,
   };
 }

@@ -9,6 +9,7 @@ import {
   nextProgress,
   partialMessage,
   publishingLabel,
+  republishedBefore,
   runPublish,
   statusEnd,
   type PublishEnd,
@@ -79,6 +80,23 @@ describe("Flask's words and rules", () => {
     let p = 15;
     for (let i = 0; i < 200; i++) p = nextProgress(p);
     expect(p).toBe(85);
+  });
+});
+
+describe("publishing again warns it was published before (owner, 2026-12-01)", () => {
+  it("names when, in Hong Kong time", () => {
+    expect(republishedBefore("2026-11-28T07:04:00+00:00")).toBe(
+      "This report has already been published to Xero (on 28 Nov 2026 15:04). Publishing again updates its entries there.",
+    );
+  });
+
+  it("leaves the time out when there is none (a report loaded from the old app)", () => {
+    expect(republishedBefore(null)).toBe(
+      "This report has already been published to Xero. Publishing again updates its entries there.",
+    );
+    expect(republishedBefore("not a time")).toBe(
+      "This report has already been published to Xero. Publishing again updates its entries there.",
+    );
   });
 });
 

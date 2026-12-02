@@ -40,6 +40,7 @@ const row = (over: Partial<HistoryRow>): HistoryRow => ({
   published_at: null,
   created_at: "2026-11-18T09:00:00+08:00",
   was_published: false,
+  updated_after_publish: false,
   xero_removable: false,
   permissions: { edit: false, delete: false, edit_details: false },
   ...over,

@@ -34,7 +34,15 @@ type Xero = {
   published_at: string | null;
   xero_integrated: boolean;
   was_published: boolean;
+  /** Changed since it went to Xero (owner, 2026-12-01). */
+  updated_after_publish?: boolean;
 };
+
+/** The publish-again warning (owner, 2026-12-01): published before, and when in Hong Kong time. */
+const before = (when: string) =>
+  `This report has already been published to Xero (on ${when}). Publishing again updates its entries there.`;
+const UPDATED_NOTE =
+  "This report has changed since it was published to Xero. Publish it again so Xero matches.";
 
 const NEVER: Xero = {
   publishing_status: "unpublished",
@@ -345,15 +353,13 @@ test("Submitted: a refusal that needs Xero connected again says so and links to 
   );
 });
 
-test("Submitted: Republish says the report is in Xero and is updated there; Cancel sends nothing, Confirm republishes", async ({
+test("Submitted: Republish says the report was published before, when, and is updated there; Cancel sends nothing, Confirm republishes", async ({
   page,
 }) => {
   const sent = await openSubmitted(page, { outcome: IN_XERO });
   await page.getByRole("button", { name: "Republish to Xero" }).click();
   const dialog = page.getByRole("dialog", { name: "Republish Report" });
-  await expect(
-    dialog.getByText("This report is in Xero. Publishing again updates its entries there."),
-  ).toBeVisible();
+  await expect(dialog.getByText(before("13 Oct 2026 21:00"))).toBeVisible();
   await expect(dialog.getByText(/duplicate/)).toHaveCount(0);
   await expect(dialog.getByText("Do you wish to continue?")).toBeVisible();
   await expectNoHorizontalScroll(page);
@@ -371,20 +377,48 @@ test("Submitted: Republish says the report is in Xero and is updated there; Canc
   expect(sent.publish).toHaveLength(1);
 });
 
-test("Submitted: a report edited after a publish reads Publish to Xero, but confirms first (the API's was_published)", async ({
+test("Submitted: a report edited after a publish says so, reads Publish to Xero, and warns it was published before", async ({
   page,
 }) => {
   const sent = await openSubmitted(page, {
     outcome: {
       publishing_status: "completed",
+      published_at: "2026-10-13T13:00:00+00:00",
+      xero_integrated: false,
+      was_published: true,
+      updated_after_publish: true,
+    },
+  });
+  await expect(page.getByText("Updated after publishing", { exact: true })).toBeVisible();
+  await expect(page.getByText(UPDATED_NOTE)).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await page.getByRole("button", { name: "Publish to Xero" }).click();
+  const dialog = page.getByRole("dialog", { name: "Republish Report" });
+  await expect(dialog.getByText(before("13 Oct 2026 21:00"))).toBeVisible();
+  await expect(dialog.getByText("Do you wish to continue?")).toBeVisible();
+  expect(sent.publish).toEqual([]);
+});
+
+test("Submitted: a publish before with no time on record still warns, without the time", async ({
+  page,
+}) => {
+  await openSubmitted(page, {
+    outcome: {
+      publishing_status: "completed",
       published_at: null,
       xero_integrated: false,
       was_published: true,
+      updated_after_publish: true,
     },
   });
   await page.getByRole("button", { name: "Publish to Xero" }).click();
-  await expect(page.getByRole("dialog", { name: "Republish Report" })).toBeVisible();
-  expect(sent.publish).toEqual([]);
+  await expect(
+    page
+      .getByRole("dialog", { name: "Republish Report" })
+      .getByText(
+        "This report has already been published to Xero. Publishing again updates its entries there.",
+      ),
+  ).toBeVisible();
 });
 
 test("Submitted: the warning follows the API's was_published, not the publishing status", async ({
@@ -471,15 +505,13 @@ test("History: Publish from the row menu polls to success, says so and reads the
   await expect.poll(() => sent.lists).toBe(lists + 1);
 });
 
-test("History: Republish confirms - saying it is in Xero only for a report fully in Xero", async ({
+test("History: Republish confirms - saying it was published before only for a report fully in Xero", async ({
   page,
 }) => {
   const sent = await openHistory(page);
   await fromMenu(page, PUBLISHED, "Republish");
   let dialog = page.getByRole("dialog", { name: "Republish Report" });
-  await expect(
-    dialog.getByText("This report is in Xero. Publishing again updates its entries there."),
-  ).toBeVisible();
+  await expect(dialog.getByText(before("12 Oct 2026 00:30"))).toBeVisible();
   await expect(dialog.getByText(/duplicate/)).toHaveCount(0);
   await expect(dialog.getByText("Still want to go ahead?")).toBeVisible();
   await expectNoHorizontalScroll(page);
@@ -496,7 +528,7 @@ test("History: Republish confirms - saying it is in Xero only for a report fully
     ),
   ).toBeVisible();
   await expect(dialog.getByText("Still want to go ahead?")).toBeVisible();
-  await expect(dialog.getByText(/This report is in Xero/)).toHaveCount(0);
+  await expect(dialog.getByText(/already been published/)).toHaveCount(0);
   await dialog.getByRole("button", { name: "Confirm" }).click();
   await expect(page.getByRole("dialog", { name: "Republishing to Xero..." })).toBeVisible();
   await expect(toast(page, "Report published to Xero successfully!")).toBeVisible({
@@ -505,15 +537,23 @@ test("History: Republish confirms - saying it is in Xero only for a report fully
   expect(sent.publish).toEqual([`${FAILED}/publish`]);
 });
 
-test("History: Publish on a report edited after a publish says it is in Xero first", async ({
+test("History: a report edited after a publish is badged so, and Publish warns it was published before", async ({
   page,
 }) => {
-  const sent = await openHistory(page, { rows: [row({ was_published: true }), ...ROWS.slice(1)] });
+  const edited = row({
+    status_label: "Updated",
+    status_tone: "warning",
+    published_at: "2026-10-13T13:00:00+00:00",
+    was_published: true,
+    updated_after_publish: true,
+  });
+  const sent = await openHistory(page, { rows: [edited, ...ROWS.slice(1)] });
+  await expect(
+    page.locator(`[data-report-id="${REPORT}"]`).getByText("Updated", { exact: true }),
+  ).toBeVisible();
   await fromMenu(page, REPORT, "Publish");
   const dialog = page.getByRole("dialog", { name: "Republish Report" });
-  await expect(
-    dialog.getByText("This report is in Xero. Publishing again updates its entries there."),
-  ).toBeVisible();
+  await expect(dialog.getByText(before("13 Oct 2026 21:00"))).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   expect(sent.publish).toEqual([]);
 });

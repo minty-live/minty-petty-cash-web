@@ -59,6 +59,7 @@ describe("Flask's Submitted page wording", () => {
     publishing_status,
     published_at: null,
     was_published: xero_integrated,
+    updated_after_publish: false,
   });
 
   it("says Submitted until the report is in Xero, then Published to Xero", () => {

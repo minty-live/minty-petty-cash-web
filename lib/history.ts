@@ -31,6 +31,8 @@ export type HistoryRow = {
   created_at: string | null;
   /** Ever sent to Xero (the delete warns). */
   was_published: boolean;
+  /** Changed since it went to Xero (its badge says so; a publish warns, owner 2026-12-01). */
+  updated_after_publish: boolean;
   /** Its entries are recorded for the company's Xero organisation: a delete takes them out (2026-11-17). */
   xero_removable: boolean;
   /**
@@ -176,15 +178,17 @@ export function shownRange(page: number, totalCount: number): { from: number; to
 }
 
 /**
- * Flask's badge on the original page: Published (in Xero), Publish failed, Draft, else
- * Submitted - a publish under way included, as the original drew it.
+ * Flask's badge on the original page: Published (in Xero), Publish failed, Draft, Updated
+ * (published, then edited; owner, 2026-12-01), else Submitted - a publish under way included, as
+ * the original drew it.
  */
 export function historyBadge(
   row: HistoryRow,
-): "Published" | "Publish failed" | "Draft" | "Submitted" {
+): "Published" | "Publish failed" | "Draft" | "Updated" | "Submitted" {
   if (row.status === "draft") return "Draft";
   if (row.status_label === "Published to Xero") return "Published";
   if (row.status_label === "Publish failed") return "Publish failed";
+  if (row.status_label === "Updated") return "Updated";
   return "Submitted";
 }
 

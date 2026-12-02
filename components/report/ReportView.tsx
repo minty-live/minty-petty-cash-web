@@ -34,7 +34,14 @@ import { ALL_DONE } from "@/lib/dashboard";
 import { setFlash } from "@/lib/flash";
 import { historyHref } from "@/lib/history";
 import { datePill } from "@/lib/opening";
-import { DELETED, deleteXero, EDIT_PUBLISHED, summarySales, type DailyReport } from "@/lib/report";
+import {
+  DELETED,
+  deleteXero,
+  EDIT_PUBLISHED,
+  summarySales,
+  UPDATED_AFTER_PUBLISH,
+  type DailyReport,
+} from "@/lib/report";
 import { useAuth } from "@/lib/useAuth";
 import { useEditDetailsMode } from "@/lib/useEditDetailsMode";
 import { stepHref } from "@/lib/wizardPages";
@@ -239,9 +246,16 @@ function ReportViewBody({
       }
       overlays={overlays}
     >
-      {/* editing a report that has been to Xero: the changes reach it only on a republish (owner, 2026-11-17) */}
+      {/* editing a report that has been to Xero: the changes reach it only on a republish (owner, 2026-11-17);
+          outside the mode, one edited since its publish says so (owner, 2026-12-01) - one note at a time */}
       {details && report.was_published ? (
         <AmberNote className="mb-6" title={EDIT_PUBLISHED.title} body={EDIT_PUBLISHED.body} />
+      ) : report.updated_after_publish ? (
+        <AmberNote
+          className="mb-6"
+          title={UPDATED_AFTER_PUBLISH.title}
+          body={UPDATED_AFTER_PUBLISH.body}
+        />
       ) : null}
       <ReportSummary
         code={report.currency_code}

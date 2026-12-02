@@ -38,6 +38,7 @@ import { historyHref } from "@/lib/history";
 import { datePill } from "@/lib/opening";
 import {
   EDIT_PUBLISHED,
+  UPDATED_AFTER_PUBLISH,
   stepViewFigures,
   summarySales,
   type DailyReport,
@@ -263,9 +264,16 @@ function StepViewBody({
         </>
       }
     >
-      {/* editing a report that has been to Xero: the changes reach it only on a republish (owner, 2026-11-17) */}
+      {/* editing a report that has been to Xero: the changes reach it only on a republish (owner, 2026-11-17);
+          outside the mode, one edited since its publish says so (owner, 2026-12-01) - one note at a time */}
       {details && report.was_published ? (
         <AmberNote className="mb-6" title={EDIT_PUBLISHED.title} body={EDIT_PUBLISHED.body} />
+      ) : report.updated_after_publish ? (
+        <AmberNote
+          className="mb-6"
+          title={UPDATED_AFTER_PUBLISH.title}
+          body={UPDATED_AFTER_PUBLISH.body}
+        />
       ) : null}
       {body}
       {may.edit_details && (EDITABLE_STEPS.includes(step) || details) ? (

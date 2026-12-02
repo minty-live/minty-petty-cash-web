@@ -10,6 +10,7 @@ import {
   partialMessage,
   type ArchivedContact,
   publishingLabel,
+  republishedBefore,
   runPublish,
   type PublishEnd,
 } from "@/lib/publish";
@@ -18,12 +19,14 @@ import { settingsTabUrl } from "@/lib/settings";
 /** Where the publish was started: Flask's two pages word their modal and their toasts differently. */
 export type PublishPlace = "submitted" | "history";
 
-/** A publish asked for: straight away, or after the republish confirm (`inXero`: say it is in Xero). */
-export type PublishAsk = { reportId: string; confirm: null | { inXero: boolean } };
-
-/** A republish updates the report's entries in Xero (owner, 2026-11-17; no duplicates). */
-export const REPUBLISH_IN_XERO =
-  "This report is in Xero. Publishing again updates its entries there.";
+/**
+ * A publish asked for: straight away, or after the republish confirm (`inXero`: say it was
+ * published before - in Xero, or edited since - and `publishedAt` when, owner 2026-12-01).
+ */
+export type PublishAsk = {
+  reportId: string;
+  confirm: null | { inXero: boolean; publishedAt: string | null };
+};
 
 const SPINNER_PATH =
   "M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z";
@@ -40,17 +43,20 @@ export const REPUBLISH_MISSING =
  * "Republish Report" on minty-web's `ConfirmDialog` (owner's rule: every app's modals follow
  * minty-web's design; 2026-11-17, when a partly published report's confirm showed its question
  * alone in a red box). What the publish will do, then each page's own question (Flask's): the
- * Submitted page's report is in Xero; report history's is in Xero (fully) or partly published (only
- * what's missing is sent). Cancel / Confirm; Escape and the backdrop cancel (QuestionDialog).
+ * Submitted page's report was published before; report history's was published before (in Xero,
+ * or edited since) or is partly published (only what's missing is sent). "Published before" names
+ * when (`republishedBefore`, owner 2026-12-01). Cancel / Confirm; Escape and the backdrop cancel.
  */
 export function RepublishModal({
   place,
   inXero,
+  publishedAt,
   onCancel,
   onConfirm,
 }: {
   place: PublishPlace;
   inXero: boolean;
+  publishedAt: string | null;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -64,7 +70,9 @@ export function RepublishModal({
       onConfirm={onConfirm}
       onBack={onCancel}
     >
-      <p>{place === "submitted" || inXero ? REPUBLISH_IN_XERO : REPUBLISH_MISSING}</p>
+      <p>
+        {place === "submitted" || inXero ? republishedBefore(publishedAt) : REPUBLISH_MISSING}
+      </p>
       <p>{place === "submitted" ? "Do you wish to continue?" : "Still want to go ahead?"}</p>
     </QuestionDialog>
   );
@@ -221,7 +229,11 @@ export function usePublish({
   onChanged: () => void;
 }) {
   const toast = useToast();
-  const [confirm, setConfirm] = useState<{ reportId: string; inXero: boolean } | null>(null);
+  const [confirm, setConfirm] = useState<{
+    reportId: string;
+    inXero: boolean;
+    publishedAt: string | null;
+  } | null>(null);
   const [running, setRunning] = useState<{
     reportId: string;
     republish: boolean;
@@ -315,7 +327,7 @@ export function usePublish({
   const ask = useCallback(
     (what: PublishAsk) => {
       if (cancel.current) return;
-      if (what.confirm) setConfirm({ reportId: what.reportId, inXero: what.confirm.inXero });
+      if (what.confirm) setConfirm({ reportId: what.reportId, ...what.confirm });
       else go(what.reportId, false, true);
     },
     [go],
@@ -327,6 +339,7 @@ export function usePublish({
         <RepublishModal
           place={place}
           inXero={confirm.inXero}
+          publishedAt={confirm.publishedAt}
           onCancel={() => setConfirm(null)}
           onConfirm={() => {
             setConfirm(null);
