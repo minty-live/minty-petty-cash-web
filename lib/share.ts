@@ -203,8 +203,7 @@ export function parseSharedReport(body: unknown): SharedReport | null {
 export function sharedBadge(tone: string, label: string): NonNullable<OpeningPage["draft"]> {
   const published = tone === "success" || label === "Published to Xero";
   const failed = !published && (tone === "danger" || label === "Publish failed");
-  const updated =
-    !published && !failed && (tone === "warning" || label === "Updated");
+  const updated = !published && !failed && (tone === "warning" || label === "Updated");
   return {
     id: "",
     status: tone === "neutral" || label === "Draft" ? "draft" : "submitted",

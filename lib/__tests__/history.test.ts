@@ -204,9 +204,7 @@ describe("a row, as Flask's original history draws it", () => {
   });
 
   it("badges a report edited after a publish Updated (owner, 2026-12-01)", () => {
-    expect(
-      historyBadge(row({ status_label: "Updated", status_tone: "warning" })),
-    ).toBe("Updated");
+    expect(historyBadge(row({ status_label: "Updated", status_tone: "warning" }))).toBe("Updated");
   });
 
   it("stamps as Flask did, in Hong Kong: published, submitted, else when the day was started", () => {

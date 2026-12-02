@@ -218,9 +218,7 @@ test("only what arrives is drawn: no history, no yesterday, no expenses, no diff
   await expectNoHorizontalScroll(page);
 });
 
-test("a report edited after a publish is badged Updated (owner, 2026-12-01)", async ({
-  page,
-}) => {
+test("a report edited after a publish is badged Updated (owner, 2026-12-01)", async ({ page }) => {
   await stub(page, {
     json: shared({ status_label: "Updated", status_tone: "warning" }),
   });

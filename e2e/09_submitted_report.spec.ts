@@ -1116,7 +1116,11 @@ test("Edit Details: the reason saves in place, the page redraws and the report l
   await page.getByRole("button", { name: "Done editing" }).click();
   await expect(page.getByText("Courier, paid from the till")).toBeVisible();
   // out of the mode, the edit since the publish is said (owner, 2026-12-01)
-  await expect(page.getByText("This report has changed since it was published to Xero. Publish it again so Xero matches.")).toBeVisible();
+  await expect(
+    page.getByText(
+      "This report has changed since it was published to Xero. Publish it again so Xero matches.",
+    ),
+  ).toBeVisible();
   await expect(page.getByText("This report is in Xero.", { exact: true })).toHaveCount(0);
 });
 
@@ -1412,7 +1416,11 @@ test("a report edited after a publish: its badge and note say so; a report in Xe
     }),
   });
   await expect(page.getByText("Updated", { exact: true })).toBeVisible();
-  await expect(page.getByText("This report has changed since it was published to Xero. Publish it again so Xero matches.")).toBeVisible();
+  await expect(
+    page.getByText(
+      "This report has changed since it was published to Xero. Publish it again so Xero matches.",
+    ),
+  ).toBeVisible();
   await expectNoHorizontalScroll(page);
 });
 
@@ -1428,5 +1436,9 @@ test("a report in Xero, unchanged since: no Updated note", async ({ page }) => {
     }),
   });
   await expect(page.getByText("Published", { exact: true })).toBeVisible();
-  await expect(page.getByText("This report has changed since it was published to Xero. Publish it again so Xero matches.")).toHaveCount(0);
+  await expect(
+    page.getByText(
+      "This report has changed since it was published to Xero. Publish it again so Xero matches.",
+    ),
+  ).toHaveCount(0);
 });

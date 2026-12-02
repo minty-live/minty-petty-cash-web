@@ -70,9 +70,7 @@ export function RepublishModal({
       onConfirm={onConfirm}
       onBack={onCancel}
     >
-      <p>
-        {place === "submitted" || inXero ? republishedBefore(publishedAt) : REPUBLISH_MISSING}
-      </p>
+      <p>{place === "submitted" || inXero ? republishedBefore(publishedAt) : REPUBLISH_MISSING}</p>
       <p>{place === "submitted" ? "Do you wish to continue?" : "Still want to go ahead?"}</p>
     </QuestionDialog>
   );
