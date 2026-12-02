@@ -20,6 +20,7 @@
  */
 
 import { safeNextPath } from "@minty/shared/safeNext";
+import { termsPanelUrl } from "@minty/shared/termsOwed";
 
 import { clearAuth, getAuth } from "@/lib/auth";
 import { companyRefFromPath } from "@/lib/companyPages";
@@ -124,6 +125,12 @@ export function flaskBackendUrl(backendPath: string, search: string): string | n
 export const accountsApiUrl = (): string => env.ACCOUNTS_API_URL;
 
 /** Flask's `/logout`: ends the session everywhere - POST only (`postNavigate`). */
+/** The hub's acceptance panel (the T&C rework, 2026-12-02): accounts-api's company list hand-off,
+ * where minty-web opens it - for a call refused because the Terms are owed (lib/apiClient.ts). */
+export function termsPanelAddress(): string {
+  return termsPanelUrl(env.ACCOUNTS_API_URL);
+}
+
 export function logoutUrl(): string {
   return `${env.ACCOUNTS_API_URL}/logout`;
 }

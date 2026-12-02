@@ -231,3 +231,39 @@ describe("mintyFetch", () => {
     expect(go).not.toHaveBeenCalled();
   });
 });
+
+// "Accept Minty's terms to continue" (the T&C rework, 2026-12-02, fail closed): every API answers a
+// person who owes the Terms with 403 `code: terms_acceptance_required` - the app goes to the hub's
+// acceptance panel (accounts-api's company list hand-off), once, and the call still rejects.
+describe("a refusal for the Terms", () => {
+  const assign = vi.fn<(url: string) => void>();
+  const owed = () =>
+    answer(403, { error: "Accept Minty's terms to continue.", code: "terms_acceptance_required" });
+
+  beforeEach(async () => {
+    const { resetTermsOwedForTests } = await import("@minty/shared/termsOwed");
+    resetTermsOwedForTests();
+    vi.stubGlobal("location", { ...window.location, assign });
+    setAuth("tok", ENTITY, "n");
+  });
+
+  afterEach(() => assign.mockReset());
+
+  it("goes to the acceptance panel once, and rejects with the sentence", async () => {
+    fetchMock.mockImplementation(async () => owed());
+    await expect(pettyCashFetch("/home")).rejects.toMatchObject({
+      status: 403,
+      message: "Accept Minty's terms to continue.",
+    });
+    await expect(mintyFetch("/api/me/profile")).rejects.toMatchObject({ status: 403 });
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledWith("http://localhost:8000/entity");
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it("any other 403 stays where it is", async () => {
+    fetchMock.mockResolvedValue(answer(403, { error: "Access denied" }));
+    await expect(pettyCashFetch("/home")).rejects.toMatchObject({ status: 403 });
+    expect(assign).not.toHaveBeenCalled();
+  });
+});

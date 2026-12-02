@@ -19,9 +19,11 @@
  *   sentence - the API answers `{"error": "<sentence>"}`, and screens show it as it stands.
  */
 
+import { goToTermsPanel, isTermsOwed } from "@minty/shared/termsOwed";
+
 import { getAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
-import { redirectToHandoff, sessionExpired } from "@/lib/handoff";
+import { redirectToHandoff, sessionExpired, termsPanelAddress } from "@/lib/handoff";
 import { isSessionExpired } from "@/lib/sessionExpired";
 
 export class ApiError extends Error {
@@ -112,6 +114,8 @@ async function send(
   }
   if (!res.ok) {
     const body = await readBody(res);
+    // The person owes the Terms (the T&C rework, 2026-12-02): the hub's acceptance panel, once.
+    if (isTermsOwed(res.status, body)) goToTermsPanel(termsPanelAddress());
     throw new ApiError(res.status, errorSentence(body) ?? HOUSE_FALLBACK, body);
   }
   return res;
