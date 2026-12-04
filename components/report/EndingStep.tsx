@@ -324,7 +324,7 @@ function EndingSummary({
         onClick={() => void finish()}
         disabled={finishing}
         aria-describedby={gate ? "finish_reason" : undefined}
-        className="group flex w-full items-center justify-center gap-2 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-white shadow-flask-md transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed"
+        className="group flex w-full items-center justify-center gap-2 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-on-primary shadow-flask-md transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed"
       >
         <svg
           width="14"
@@ -337,7 +337,7 @@ function EndingSummary({
         >
           <path
             d="M5.25 7.6412L12.8443 9.53674e-07L14 1.1794L5.25 10L0 4.701L1.15566 3.53821L5.25 7.6412Z"
-            className="fill-flask-white"
+            className="fill-flask-on-primary"
           />
         </svg>
         <span>{finishing ? "Finishing..." : "Finish Daily Report"}</span>

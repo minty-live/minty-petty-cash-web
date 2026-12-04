@@ -24,6 +24,12 @@ const RAW = new RegExp(
   [
     String.raw`#[0-9a-fA-F]{3,8}\b`,
     String.raw`(?<![\w-])(?:[a-z-]+:)*(?:${UTIL})-(?:${PALETTE})(?:-\d{2,3})?(?:\/\d+)?\b`,
+    // Dark follows the device from launch (owner, 2026-12-04): `flask-white` is the CARD
+    // (surface-card), dark in Dark - as ink, a fill or a stroke on a teal or red button it turns
+    // near-black. White ink on a fill is `flask-on-primary` (or `flask-on-danger`).
+    String.raw`(?<![\w-])(?:[a-z-]+:)*(?:text|fill|stroke)-flask-white\b`,
+    // ... and white or black as a CSS keyword in an inline style or an SVG attribute
+    String.raw`(?:\(|,\s*)(?:white|black)\b|\b(?:white|black)\s+\d+%|(?:fill|stroke)="(?:white|black)"`,
     // the pre-Part 13 aliases (`--primary` grey, `--secondary` brand teal used as a fill)
     String.raw`(?<![\w-])(?:[a-z-]+:)*(?:${UTIL})-(?:primary|secondary|teal-strong|accent)(?:\/\d+)?(?![\w-])`,
   ].join("|"),
@@ -56,6 +62,10 @@ describe("the guard itself", () => {
     'className="bg-secondary/10"',
     'className="text-primary"',
     "const TEAL = '#54d3da';",
+    'className="bg-flask-teal text-flask-white"',
+    'className="fill-flask-white"',
+    'className="hover:stroke-flask-white"',
+    '<path fill="white" />',
   ])("catches %s", (sample) => {
     expect(sample.match(RAW)).not.toBeNull();
   });
@@ -64,6 +74,9 @@ describe("the guard itself", () => {
     'className="bg-action-primary text-action-on-primary"',
     'className="text-text-primary"',
     'className="bg-status-info-bg"',
+    'className="bg-flask-white border-flask-white/40"',
+    'className="bg-flask-teal text-flask-on-primary"',
+    'className="whitespace-nowrap"',
   ])("lets the token %s through", (sample) => {
     expect(sample.match(RAW)).toBeNull();
   });

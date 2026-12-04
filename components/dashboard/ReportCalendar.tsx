@@ -18,11 +18,11 @@ const CELL =
 /** Flask's `createCalendarDay` classes, by state. */
 const LOOK: Record<DayState, string> = {
   today:
-    "cursor-pointer bg-flask-cal-today font-medium text-flask-white hover:bg-flask-cal-today/80",
+    "cursor-pointer bg-flask-cal-today font-medium text-flask-on-primary hover:bg-flask-cal-today/80",
   submitted:
     "cursor-pointer bg-flask-cal-submitted font-medium text-flask-gray-500 hover:bg-flask-cal-submitted/80",
   missing:
-    "cursor-pointer bg-flask-cal-missing font-medium text-flask-white hover:bg-flask-cal-missing/80",
+    "cursor-pointer bg-flask-cal-missing font-medium text-flask-on-primary hover:bg-flask-cal-missing/80",
   open: "cursor-pointer text-flask-gray-500 hover:bg-flask-hover",
   idle: "text-flask-gray-400",
 };

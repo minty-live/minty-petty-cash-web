@@ -304,7 +304,7 @@ function ReportViewBody({
             })
           }
           disabled={busy !== null}
-          className={`${ACTION} bg-flask-red text-flask-white hover:bg-flask-red-hover`}
+          className={`${ACTION} bg-flask-red text-flask-on-danger hover:bg-flask-red-hover`}
         >
           <svg
             width="16"
@@ -370,7 +370,7 @@ function ReportViewBody({
         <button
           type="button"
           onClick={() => goBack(historyHref(entityId, entityName), { skip: REPORT_STEP_VIEW_SKIP })}
-          className={`${ACTION} bg-flask-teal text-flask-white hover:bg-flask-teal-hover active:bg-flask-teal-pressed`}
+          className={`${ACTION} bg-flask-teal text-flask-on-primary hover:bg-flask-teal-hover active:bg-flask-teal-pressed`}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"

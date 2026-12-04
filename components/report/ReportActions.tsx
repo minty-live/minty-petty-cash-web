@@ -309,7 +309,7 @@ export function ShareModal({ url, onClose }: { url: string | null; onClose: () =
             type="button"
             onClick={() => void copy()}
             disabled={!url}
-            className="whitespace-nowrap rounded-flask-lg bg-flask-teal px-4 py-2 font-medium text-flask-white transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed"
+            className="whitespace-nowrap rounded-flask-lg bg-flask-teal px-4 py-2 font-medium text-flask-on-primary transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed"
           >
             Copy
           </button>

@@ -107,7 +107,7 @@ const LABEL = "mb-2 block text-sm font-medium text-flask-gray-700";
 const OUTLINE_BUTTON =
   "flex flex-1 items-center justify-center gap-2 rounded-flask-xl border-2 border-flask-secondary-edge px-4 py-3 font-medium text-flask-secondary-ink transition-colors hover:bg-flask-teal-soft";
 const FILLED_BUTTON =
-  "flex flex-1 items-center justify-center gap-2 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-white transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed disabled:opacity-70";
+  "flex flex-1 items-center justify-center gap-2 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-on-primary transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed disabled:opacity-70";
 const ADD_FAILED = "An error occurred while adding the expense. Please try again.";
 const EDIT_FAILED = "An error occurred while updating the expense. Please try again.";
 
@@ -873,7 +873,7 @@ export function AddExpenseCard(props: AddExpenseProps) {
             <button
               type="button"
               onClick={() => void createSupplier()}
-              className="flex-1 rounded-flask-xl bg-flask-teal px-4 py-2 text-sm font-medium text-flask-white transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed"
+              className="flex-1 rounded-flask-xl bg-flask-teal px-4 py-2 text-sm font-medium text-flask-on-primary transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed"
             >
               Create
             </button>

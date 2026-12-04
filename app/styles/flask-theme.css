@@ -30,6 +30,11 @@
   --color-flask-red-500: var(--color-action-danger);
   --color-flask-black: var(--color-text-primary);
   --color-flask-white: var(--color-surface-card);
+  /* White INK on a fill (owner, 2026-12-04: Dark from launch): flask-white is the card, dark in
+     Dark, so a label on the teal, red or amber button reads these instead. */
+  --color-flask-on-primary: var(--color-action-on-primary);
+  --color-flask-on-danger: var(--color-action-on-danger);
+  --color-flask-on-warning: var(--color-text-inverse);
   --color-flask-ink: var(--color-text-primary);
 
   /* the brand and its states */

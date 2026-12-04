@@ -32,7 +32,7 @@ const SPINNER_PATH =
 const CANCEL =
   "flex-1 rounded-flask-xl border-2 border-flask-secondary-edge px-4 py-3 font-medium text-flask-secondary-ink transition-colors hover:bg-flask-teal-soft";
 const CONFIRM =
-  "flex flex-1 items-center justify-center gap-2 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-white transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed";
+  "flex flex-1 items-center justify-center gap-2 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-on-primary transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed";
 
 /** A partly published report re-sent from history: only what failed goes (2026-11-17). */
 export const REPUBLISH_MISSING =

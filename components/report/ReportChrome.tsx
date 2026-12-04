@@ -257,7 +257,7 @@ export function SaveButtons({ disabled, onExit }: { disabled: boolean; onExit: (
       <button
         type="submit"
         disabled={disabled}
-        className="group flex min-h-[40px] w-full items-center justify-center gap-4 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-white shadow-flask-md transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed disabled:opacity-70"
+        className="group flex min-h-[40px] w-full items-center justify-center gap-4 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-on-primary shadow-flask-md transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed disabled:opacity-70"
       >
         <span>Save &amp; Next</span>
         <svg
@@ -270,7 +270,7 @@ export function SaveButtons({ disabled, onExit }: { disabled: boolean; onExit: (
         >
           <path
             d="M10.534 5.66477L6.16282 1.18659L7.31648 -9.53674e-07L13.6377 6.50026L7.31648 13L6.16282 11.8139L10.534 7.33576H0.637695V5.66477H10.534Z"
-            className="fill-flask-white"
+            className="fill-flask-on-primary"
           />
         </svg>
       </button>

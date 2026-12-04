@@ -364,7 +364,7 @@ function HistoryBody({
             disabled={exporting}
             aria-haspopup="menu"
             aria-expanded={csvMenu}
-            className={`flex flex-1 items-center justify-center rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-white transition-colors ${!exporting ? "hover:bg-flask-teal-hover active:bg-flask-teal-pressed" : "cursor-not-allowed opacity-50"}`}
+            className={`flex flex-1 items-center justify-center rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-on-primary transition-colors ${!exporting ? "hover:bg-flask-teal-hover active:bg-flask-teal-pressed" : "cursor-not-allowed opacity-50"}`}
           >
             {exporting ? (
               <>
@@ -402,7 +402,7 @@ function HistoryBody({
                 >
                   <path
                     d="M0.501831 10.3763H10.9981V11.543H0.501831V10.3763ZM6.33308 6.9813L9.87848 3.43464L10.6949 4.26297L5.74996 9.20964L0.805056 4.26297L1.62143 3.43464L5.16683 6.9813V0.459636H6.33308V6.9813Z"
-                    className="fill-flask-white"
+                    className="fill-flask-on-primary"
                   />
                 </svg>
                 CSV
@@ -484,7 +484,7 @@ function HistoryBody({
             <button
               type="button"
               onClick={retry}
-              className="mt-4 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-white transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed"
+              className="mt-4 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-on-primary transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed"
             >
               Try again
             </button>
@@ -621,7 +621,7 @@ function HistoryEntry({
                 {day.date}
               </span>
               <div
-                className={`${day.weekend ? "bg-flask-weekend" : "bg-flask-teal"} flex h-[40px] w-[40px] items-center justify-center rounded-full text-flask-white min-[414px]:h-[45px] min-[414px]:w-[45px] min-[640px]:h-[50px] min-[640px]:w-[50px]`}
+                className={`${day.weekend ? "bg-flask-weekend" : "bg-flask-teal"} flex h-[40px] w-[40px] items-center justify-center rounded-full text-flask-on-primary min-[414px]:h-[45px] min-[414px]:w-[45px] min-[640px]:h-[50px] min-[640px]:w-[50px]`}
               >
                 <span className="text-[10px] font-semibold min-[414px]:text-xs min-[640px]:text-sm">
                   {day.weekday}
@@ -879,7 +879,7 @@ function Pager({
                 <span
                   key={p}
                   aria-current="page"
-                  className="min-w-[36px] rounded-flask-xl bg-flask-teal px-3 py-2 text-center text-sm font-medium text-flask-white sm:min-w-[44px] sm:px-4 sm:py-2 sm:text-base"
+                  className="min-w-[36px] rounded-flask-xl bg-flask-teal px-3 py-2 text-center text-sm font-medium text-flask-on-primary sm:min-w-[44px] sm:px-4 sm:py-2 sm:text-base"
                 >
                   {p}
                 </span>

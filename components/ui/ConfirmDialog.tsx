@@ -33,9 +33,9 @@ export const MODAL_IMAGE: Record<ModalImage, { src: string; width: number; heigh
 };
 
 const CONFIRM_TONE: Record<ConfirmTone, string> = {
-  teal: "bg-flask-dialog-teal",
-  orange: "bg-flask-dialog-orange",
-  red: "bg-flask-dialog-red",
+  teal: "bg-flask-dialog-teal text-flask-on-primary",
+  orange: "bg-flask-dialog-orange text-flask-on-warning",
+  red: "bg-flask-dialog-red text-flask-on-danger",
 };
 
 export type BackTone = "grey" | "teal";
@@ -164,7 +164,7 @@ export function ConfirmDialog({
             href={confirmHref}
             onClick={onConfirm}
             data-tone={confirmTone}
-            className={`flex items-center justify-center text-center h-[66px] rounded-[14px] border border-transparent text-lg font-bold leading-tight text-flask-white hover:opacity-90 disabled:cursor-wait disabled:opacity-60 ${
+            className={`flex items-center justify-center text-center h-[66px] rounded-[14px] border border-transparent text-lg font-bold leading-tight hover:opacity-90 disabled:cursor-wait disabled:opacity-60 ${
               hideBack ? "w-[169px]" : "flex-1"
             } ${CONFIRM_TONE[confirmTone]}`}
           >
@@ -179,7 +179,7 @@ export function ConfirmDialog({
             data-tone={confirmTone}
             // the transparent border matters: with `flex-1` the bordered button beside it would
             // otherwise end up 2px wider, both being basis-0 under border-box
-            className={`h-[66px] rounded-[14px] border border-transparent text-lg font-bold leading-tight text-flask-white hover:opacity-90 disabled:cursor-wait disabled:opacity-60 ${
+            className={`h-[66px] rounded-[14px] border border-transparent text-lg font-bold leading-tight hover:opacity-90 disabled:cursor-wait disabled:opacity-60 ${
               hideBack ? "w-[169px]" : "flex-1"
             } ${CONFIRM_TONE[confirmTone]}`}
           >

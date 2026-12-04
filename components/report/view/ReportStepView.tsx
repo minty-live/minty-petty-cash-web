@@ -295,7 +295,7 @@ function StepViewBody({
         <button
           type="button"
           onClick={() => goBack(historyHref(entityId, entityName), { skip: CLOSE_REPORT_SKIP })}
-          className="group flex w-full items-center justify-center gap-2 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-white shadow-flask-md transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed"
+          className="group flex w-full items-center justify-center gap-2 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-on-primary shadow-flask-md transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -838,7 +838,7 @@ function CountsModal({ report, onClose }: { report: DailyReport; onClose: () => 
         <button
           type="button"
           onClick={onClose}
-          className="w-full rounded-flask-xl bg-flask-teal px-4 py-3 text-flask-white hover:bg-flask-teal-hover active:bg-flask-teal-pressed focus:outline-none focus:ring-2 focus:ring-flask-focus"
+          className="w-full rounded-flask-xl bg-flask-teal px-4 py-3 text-flask-on-primary hover:bg-flask-teal-hover active:bg-flask-teal-pressed focus:outline-none focus:ring-2 focus:ring-flask-focus"
         >
           Close
         </button>

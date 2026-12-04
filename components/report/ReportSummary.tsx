@@ -475,7 +475,7 @@ function ExpensePie({
           <path
             key={arc.index}
             d={arcPath(arc, size / 2, size / 2, inner, outer)}
-            className={`${pieFill(arc.slice, arc.index)} cursor-pointer stroke-flask-white transition-transform duration-200 [transform-box:view-box] [transform-origin:center]`}
+            className={`${pieFill(arc.slice, arc.index)} cursor-pointer stroke-surface-card transition-transform duration-200 [transform-box:view-box] [transform-origin:center]`}
             style={{ transform: active === arc.index ? "scale(1.05)" : "scale(1)" }}
             strokeWidth={2}
             strokeLinejoin="round"

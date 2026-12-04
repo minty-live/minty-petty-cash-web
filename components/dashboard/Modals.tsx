@@ -16,7 +16,7 @@ export type Confirmation = "yes" | "change" | "no";
 const BACK_BUTTON =
   "flex flex-1 items-center justify-center gap-2 rounded-flask-xl border-2 border-flask-secondary-edge px-4 py-3 font-medium text-flask-secondary-ink transition-colors hover:bg-flask-teal-soft disabled:cursor-not-allowed disabled:opacity-50";
 const PROCEED_BUTTON =
-  "flex flex-1 items-center justify-center gap-2 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-white transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed disabled:cursor-not-allowed disabled:opacity-70";
+  "flex flex-1 items-center justify-center gap-2 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-on-primary transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed disabled:cursor-not-allowed disabled:opacity-70";
 
 const CLOSE_ICON = (
   <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -368,7 +368,7 @@ export function DepositModal({
           {busy ? (
             <>
               <span
-                className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-flask-white border-t-transparent"
+                className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-flask-on-primary border-t-transparent"
                 aria-hidden="true"
               />
               Please wait...
@@ -541,7 +541,7 @@ export function OpeningBalanceModal({
             {busy ? (
               <>
                 <span
-                  className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-flask-white border-t-transparent"
+                  className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-flask-on-primary border-t-transparent"
                   aria-hidden="true"
                 />
                 Please wait...

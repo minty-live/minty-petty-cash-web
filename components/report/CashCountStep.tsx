@@ -835,7 +835,7 @@ function CalculatorModal({
           <div className="flex justify-center">
             <button
               type="submit"
-              className="w-full rounded-flask-xl bg-flask-teal px-4 py-3 text-flask-white hover:bg-flask-teal-hover active:bg-flask-teal-pressed focus:outline-none focus:ring-2 focus:ring-flask-focus"
+              className="w-full rounded-flask-xl bg-flask-teal px-4 py-3 text-flask-on-primary hover:bg-flask-teal-hover active:bg-flask-teal-pressed focus:outline-none focus:ring-2 focus:ring-flask-focus"
             >
               Save
             </button>

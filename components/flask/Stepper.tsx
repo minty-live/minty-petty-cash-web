@@ -66,7 +66,7 @@ export function Stepper({
           const pill =
             step.state === "current" ? (
               <div className="relative">
-                <div className="flex h-6 w-12 items-center justify-center rounded-full border-4 border-flask-teal-soft bg-flask-teal text-xs font-medium leading-none text-flask-white transition-colors duration-200 sm:h-8 sm:w-16 sm:text-sm">
+                <div className="flex h-6 w-12 items-center justify-center rounded-full border-4 border-flask-teal-soft bg-flask-teal text-xs font-medium leading-none text-flask-on-primary transition-colors duration-200 sm:h-8 sm:w-16 sm:text-sm">
                   {i + 1}
                 </div>
               </div>

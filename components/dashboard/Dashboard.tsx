@@ -44,7 +44,7 @@ const UNREACHABLE = "We couldn't reach Petty Cash. Check your connection, then r
 const READ_ONLY = "Read-only access";
 
 const TEAL_BUTTON =
-  "flex w-full items-center justify-center gap-2 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-white shadow-flask-md transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed disabled:cursor-not-allowed disabled:opacity-50";
+  "flex w-full items-center justify-center gap-2 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-on-primary shadow-flask-md transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed disabled:cursor-not-allowed disabled:opacity-50";
 
 type Load =
   { kind: "loading" } | { kind: "ready"; home: Home; nextDay: string | null } | { kind: "failed" };
@@ -451,7 +451,7 @@ function DashboardBody({
                 <svg width="27" height="28" viewBox="0 0 21 22" fill="none" aria-hidden="true">
                   <path
                     d="M12.8761 11.4957L7.36113 7.83543V15.156L12.8761 11.4957ZM15.4441 11.8566L6.30984 17.9227C6.20643 17.9914 6.09728 18.0143 5.98238 17.9914C5.86749 17.9685 5.77557 17.9055 5.70663 17.8024C5.66067 17.7336 5.6377 17.6534 5.6377 17.5618V5.42961C5.6377 5.30359 5.68078 5.20049 5.76695 5.12029C5.85313 5.0401 5.95366 5 6.06855 5C6.16047 5 6.2409 5.02291 6.30984 5.06874L15.4441 11.1348C15.536 11.2036 15.5963 11.2952 15.625 11.4098C15.6537 11.5243 15.6336 11.6332 15.5647 11.7363C15.5302 11.7821 15.49 11.8222 15.4441 11.8566Z"
-                    className="fill-flask-white"
+                    className="fill-flask-on-primary"
                   />
                 </svg>
                 <span>Continue Report</span>
@@ -472,7 +472,7 @@ function DashboardBody({
                   actionReport &&
                   leaveTo(reportHref(entityId, entityName, actionReport.id, "summary"))
                 }
-                className="flex w-full items-center justify-center rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-white shadow-flask-md transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed"
+                className="flex w-full items-center justify-center rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-on-primary shadow-flask-md transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed"
               >
                 <span>View Report</span>
               </button>
@@ -487,7 +487,7 @@ function DashboardBody({
                 <svg width="13" height="14" viewBox="0 0 13 14" fill="none" aria-hidden="true">
                   <path
                     d="M5.57143 5.69643V0.125H7.42857V5.69643H13V7.55357H7.42857V13.125H5.57143V7.55357H0V5.69643H5.57143Z"
-                    className="fill-flask-white"
+                    className="fill-flask-on-primary"
                   />
                 </svg>
                 <span>Start New Report</span>
