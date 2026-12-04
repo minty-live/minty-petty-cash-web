@@ -187,6 +187,12 @@ export function sessionExpired(company?: string) {
   showSessionExpired(url);
 }
 
+/** The company list: accounts-api's `/entity`, which hands the browser to minty-web's list
+ * (ModuleOffDialog's Company list) - the same hand-off the Terms panel opens on. */
+export function companyListAddress(): string {
+  return termsPanelUrl(env.ACCOUNTS_API_URL);
+}
+
 /** Leave the app for another Minty address through the same seam (tests capture it). */
 export function leaveTo(url: string) {
   navigate(url);

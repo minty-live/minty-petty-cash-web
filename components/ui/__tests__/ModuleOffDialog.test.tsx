@@ -3,7 +3,7 @@
 // refusal (403 `code: module_off`) opens one dialog with the way to Module & Subscription, and no
 // error toast follows it.
 
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +11,8 @@ import { ToastProvider, useToast } from "@/components/flask/Toasts";
 import { ModuleOffDialog } from "@/components/ui/ModuleOffDialog";
 import { pettyCashFetch } from "@/lib/apiClient";
 import { setAuth } from "@/lib/auth";
+import { env } from "@/lib/env";
+import { _resetHandoffForTests } from "@/lib/handoff";
 import { _resetModuleOffForTests } from "@/lib/moduleOff";
 
 const ENTITY = "7e3d3107-9f3a-4c21-8e5b-1a2b3c4d5e6f";
@@ -50,6 +52,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   _resetModuleOffForTests();
+  _resetHandoffForTests();
 });
 
 describe("ModuleOffDialog", () => {
@@ -69,9 +72,23 @@ describe("ModuleOffDialog", () => {
 
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(screen.getByText("Your free trial has ended")).toBeTruthy();
-    const go = screen.getByRole("link", { name: "Go to Module & Subscription" });
+    const go = screen.getByRole("link", { name: "Subscribe" });
     const next = new URL(go.getAttribute("href") ?? "").searchParams.get("next");
     expect(next).toBe(`/entity/${ENTITY.slice(0, 8)}/my/settings/modules`);
+  });
+
+  it("offers the company list as the way out, for someone who cannot subscribe", async () => {
+    const go = vi.fn<(url: string) => void>();
+    _resetHandoffForTests(go);
+    vi.mocked(fetch).mockResolvedValue(refuse("module_off"));
+    mount();
+    await act(async () => {
+      await expect(pettyCashFetch("/home")).rejects.toMatchObject({ status: 403 });
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Company list" }));
+
+    expect(go).toHaveBeenCalledWith(`${env.ACCOUNTS_API_URL}/entity`);
   });
 
   it("names a module that is simply off without talking of a trial", async () => {

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 
 import { QuestionDialog } from "@/components/ui/QuestionDialog";
 import { getAuthSnapshot } from "@/lib/auth";
+import { companyListAddress, leaveTo } from "@/lib/handoff";
 import { moduleOffReason, subscribeModuleOff } from "@/lib/moduleOff";
 import { settingsTabUrl } from "@/lib/settings";
 
@@ -12,16 +13,18 @@ const noReason = () => null;
 
 /**
  * Petty Cash switched off mid-session (lib/moduleOff.ts; known gap 2026-12-02): minty-web's question
- * dialog, which cannot be dismissed - the only way on is the company's Module & Subscription tab in
- * the hub, where an ended trial reads "Trial Expired" beside Activate Subscription. Mounted once,
- * in the root layout; it shows on the first refusal and stays.
+ * dialog, which cannot be dismissed: Subscribe (to Module & Subscription, the company's tab in the
+ * hub, where an ended trial reads "Trial Expired" beside Activate Subscription) or Company list
+ * (owner, 2026-12-04 - for someone who cannot subscribe, a cashier say). Mounted once, in the root
+ * layout; it shows on the first refusal and stays. minty-payment-request-web's ModuleOffDialog is
+ * its twin.
  */
 export function ModuleOffDialog() {
   const reason = useSyncExternalStore(subscribeModuleOff, moduleOffReason, noReason);
   const auth = useSyncExternalStore(subscribeModuleOff, getAuthSnapshot, noAuth);
   if (reason === null || !auth?.entityId) return null;
 
-  const stay = () => undefined; // it cannot be dismissed: the only way on is Module & Subscription
+  const stay = () => undefined; // it cannot be dismissed: Escape and the backdrop do nothing
   const trialEnded = reason === "trial_ended";
   return (
     <QuestionDialog
@@ -29,11 +32,11 @@ export function ModuleOffDialog() {
       image="dont"
       entityName={auth.entityName || null}
       busy={false}
-      hideBack
-      confirmLabel="Go to Module & Subscription"
+      backLabel="Company list"
+      confirmLabel="Subscribe"
       confirmHref={settingsTabUrl(auth.entityId, auth.entityName, "modules")}
       onConfirm={stay}
-      onBack={stay}
+      onBack={() => leaveTo(companyListAddress())}
       onDismiss={stay}
     >
       <p>
