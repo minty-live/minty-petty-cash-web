@@ -1,6 +1,11 @@
 "use client";
 
-import { ContactLauncher, type ContactMessage, type ContactReceipt } from "@minty/shared/contact";
+import {
+  ContactLauncher,
+  contactFormData,
+  type ContactMessage,
+  type ContactReceipt,
+} from "@minty/shared/contact";
 import { ProfilePanel, SubscriptionsOverviewCard } from "@minty/shared/profile";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -23,10 +28,11 @@ import { isSharePage } from "@/lib/share";
  *
  * The Minty cat at the bottom right (`@minty/shared/contact`, owner 2026-11-05) sits in the same
  * shell, so the share page carries none either: its "Talk to Minty" chat posts to Flask's
- * `POST /api/me/contact` (`mintyFetch`), which mails the team with the person as Reply-To.
+ * `POST /api/me/contact` (`mintyFetch`; a form since v0.49, carrying any attached files), which
+ * mails the team with the person as Reply-To.
  */
 const sendContact = (message: ContactMessage) =>
-  mintyFetch<ContactReceipt>("/api/me/contact", { method: "POST", json: message });
+  mintyFetch<ContactReceipt>("/api/me/contact", { method: "POST", form: contactFormData(message) });
 
 export function SidebarShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();

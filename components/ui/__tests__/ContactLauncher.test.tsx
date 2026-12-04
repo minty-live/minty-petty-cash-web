@@ -82,7 +82,10 @@ describe("the Minty cat in Petty Cash", () => {
     expect(String(call[0])).toBe(`${env.ACCOUNTS_API_URL}/api/me/contact`);
     expect(call[1]?.method).toBe("POST");
     expect(new Headers(call[1]?.headers).get("Authorization")).toBe(`Bearer ${TOKEN}`);
-    expect(JSON.parse(String(call[1]?.body))).toEqual({
+    // a form since @minty/shared v0.49 (it can carry files): the browser writes its Content-Type
+    expect(new Headers(call[1]?.headers).get("Content-Type")).toBeNull();
+    expect(call[1]?.body).toBeInstanceOf(FormData);
+    expect(Object.fromEntries(call[1]?.body as FormData)).toEqual({
       name: "Olive Vine",
       email: "olive@test.com",
       company: "Olive Tree Cafe",
