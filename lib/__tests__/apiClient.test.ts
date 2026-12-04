@@ -280,9 +280,15 @@ describe("a refusal because Petty Cash is off", () => {
 
   it("records the reason once and rejects with the sentence", async () => {
     fetchMock.mockResolvedValueOnce(
-      answer(403, { error: "Your Petty Cash free trial has ended.", code: "module_off", reason: "trial_ended" }),
+      answer(403, {
+        error: "Your Petty Cash free trial has ended.",
+        code: "module_off",
+        reason: "trial_ended",
+      }),
     );
-    fetchMock.mockResolvedValueOnce(answer(403, { error: "off", code: "module_off", reason: "module_off" }));
+    fetchMock.mockResolvedValueOnce(
+      answer(403, { error: "off", code: "module_off", reason: "module_off" }),
+    );
     await expect(pettyCashFetch("/home")).rejects.toMatchObject({
       status: 403,
       message: "Your Petty Cash free trial has ended.",

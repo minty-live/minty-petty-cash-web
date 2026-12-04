@@ -62,7 +62,9 @@ describe("ModuleOffDialog", () => {
     vi.mocked(fetch).mockResolvedValue(refuse("trial_ended"));
     mount();
     await act(async () => {
-      await expect(pettyCashFetch("/suppliers", { method: "POST" })).rejects.toMatchObject({ status: 403 });
+      await expect(pettyCashFetch("/suppliers", { method: "POST" })).rejects.toMatchObject({
+        status: 403,
+      });
     });
 
     expect(screen.getByRole("dialog")).toBeTruthy();
@@ -86,7 +88,9 @@ describe("ModuleOffDialog", () => {
     mount();
     for (let i = 0; i < 3; i++) {
       await act(async () => {
-        await pettyCashFetch("/suppliers", { method: "POST" }).catch((err: Error) => toast(err.message));
+        await pettyCashFetch("/suppliers", { method: "POST" }).catch((err: Error) =>
+          toast(err.message),
+        );
       });
     }
     expect(screen.queryAllByRole("alert")).toHaveLength(0);
