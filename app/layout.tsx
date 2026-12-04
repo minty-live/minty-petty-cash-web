@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { ToastProvider } from "@/components/flask/Toasts";
+import { ModuleOffDialog } from "@/components/ui/ModuleOffDialog";
 import { SidebarShell } from "@/components/ui/SidebarShell";
 
 import { SessionExpiredHost } from "@minty/shared/ui";
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="m-0 min-w-0 overflow-x-clip antialiased">
         <ToastProvider>
           <SidebarShell>{children}</SidebarShell>
+          <ModuleOffDialog />
         </ToastProvider>
         <SessionExpiredHost />
       </body>

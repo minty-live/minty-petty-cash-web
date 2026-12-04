@@ -24,6 +24,7 @@ import { goToTermsPanel, isTermsOwed } from "@minty/shared/termsOwed";
 import { getAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { redirectToHandoff, sessionExpired, termsPanelAddress } from "@/lib/handoff";
+import { announceModuleOff, isModuleOff } from "@/lib/moduleOff";
 import { isSessionExpired } from "@/lib/sessionExpired";
 
 export class ApiError extends Error {
@@ -116,6 +117,9 @@ async function send(
     const body = await readBody(res);
     // The person owes the Terms (the T&C rework, 2026-12-02): the hub's acceptance panel, once.
     if (isTermsOwed(res.status, body)) goToTermsPanel(termsPanelAddress());
+    // Petty Cash is off - its free trial ended mid-session, say (2026-12-04): the dialog says so,
+    // with the way to Module & Subscription, in place of an error toast per action.
+    if (isModuleOff(res.status, body)) announceModuleOff(body);
     throw new ApiError(res.status, errorSentence(body) ?? HOUSE_FALLBACK, body);
   }
   return res;

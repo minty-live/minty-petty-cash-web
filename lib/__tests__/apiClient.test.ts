@@ -14,6 +14,7 @@ import {
 } from "@/lib/apiClient";
 import { setAuth } from "@/lib/auth";
 import { _resetHandoffForTests } from "@/lib/handoff";
+import { _resetModuleOffForTests, moduleOffReason } from "@/lib/moduleOff";
 
 const ENTITY = "360812e1-9f94-46a3-aa31-347e21afde8e";
 
@@ -265,5 +266,29 @@ describe("a refusal for the Terms", () => {
     fetchMock.mockResolvedValue(answer(403, { error: "Access denied" }));
     await expect(pettyCashFetch("/home")).rejects.toMatchObject({ status: 403 });
     expect(assign).not.toHaveBeenCalled();
+    expect(moduleOffReason()).toBeNull();
+  });
+});
+
+// Petty Cash switched off mid-session (2026-12-04): petty-cash-api's 403 `code: module_off` is
+// recorded for ModuleOffDialog - the first reason wins - and the call still rejects with its sentence.
+describe("a refusal because Petty Cash is off", () => {
+  beforeEach(() => {
+    _resetModuleOffForTests();
+    setAuth("tok", ENTITY, "n");
+  });
+
+  it("records the reason once and rejects with the sentence", async () => {
+    fetchMock.mockResolvedValueOnce(
+      answer(403, { error: "Your Petty Cash free trial has ended.", code: "module_off", reason: "trial_ended" }),
+    );
+    fetchMock.mockResolvedValueOnce(answer(403, { error: "off", code: "module_off", reason: "module_off" }));
+    await expect(pettyCashFetch("/home")).rejects.toMatchObject({
+      status: 403,
+      message: "Your Petty Cash free trial has ended.",
+    });
+    await expect(pettyCashFetch("/home")).rejects.toMatchObject({ status: 403 });
+    expect(moduleOffReason()).toBe("trial_ended");
+    expect(go).not.toHaveBeenCalled();
   });
 });

@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 
+import { moduleOffReason } from "@/lib/moduleOff";
+
 /**
  * Flask's toasts (`templates/components/flash_messages.html`), exactly: a stack top-right, 320px
  * wide; each a white card with a 1px grey border and a 4px radius, its kind as a bold label
@@ -34,6 +36,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
   const show = useCallback<Show>(
     (message, kind = "error") => {
+      // Petty Cash went off mid-session: ModuleOffDialog says so once - no error toast per action.
+      if (kind === "error" && moduleOffReason() !== null) return;
       const id = nextId++;
       setToasts((all) => [...all, { id, kind, message }]);
       window.setTimeout(() => dismiss(id), SHOW_MS);
