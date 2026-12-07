@@ -24,7 +24,8 @@ import {
   outlineRing,
   ReadFailed,
   ReaderBlockedNote,
-  ReadingInBox,
+  ReadingInPreview,
+  ReadWithMinty,
   ReceiptNote,
   SuggestedLine,
   useReceiptReader,
@@ -253,10 +254,9 @@ export function AddExpenseCard(props: AddExpenseProps) {
   // several receipts in one file - the only refusal (the user, 2026-11-25): nothing filled, and
   // an OK-only question says why
   const [refused, setRefused] = useState<EvidenceRefusal | null>(null);
-  // the owner, 2026-12-02: Add asks while suggestions are not confirmed; the fields it asked about,
-  // and the set already waved through with Add anyway (asked again only if that set changes)
+  // Add is refused while amber suggestions are not confirmed (a warning with "Add anyway" from the
+  // owner, 2026-12-02; a block since the user, 2026-12-07): the fields it names
   const [unconfirmedAsk, setUnconfirmedAsk] = useState<SuggestedField[] | null>(null);
-  const wavedThrough = useRef("");
   // a wrong or poor receipt (the user, 2026-11-24) - warnings only, Add is never stopped: what the
   // read says it may be instead, and the free photo check (no AI) on the picked photo
   const [documentWarning, setDocumentWarning] = useState<DocumentWarning | null>(null);
@@ -500,9 +500,9 @@ export function AddExpenseCard(props: AddExpenseProps) {
       toast("Please fill out the Required Fields", "error");
       return false;
     }
-    // suggestions not confirmed: ask first (the owner, 2026-12-02), unless this set was waved through
+    // amber suggestions not confirmed: refused, every time (the user, 2026-12-07)
     const open = unconfirmed(entry, SUGGESTED_ORDER);
-    if (open.length > 0 && open.join() !== wavedThrough.current) {
+    if (open.length > 0) {
       setUnconfirmedAsk(open);
       return false;
     }
@@ -631,7 +631,7 @@ export function AddExpenseCard(props: AddExpenseProps) {
       <FieldMessage id={`expense_${field}_missing`}>{MISSING_TEXT[field]}</FieldMessage>
     ) : null;
 
-  // the warning on Add while suggestions are not confirmed (the owner, 2026-12-02)
+  // the refusal on Add while amber suggestions are not confirmed (the user, 2026-12-07)
   const askWords = unconfirmedAsk
     ? unconfirmedWarning(
         "receipt",
@@ -639,6 +639,12 @@ export function AddExpenseCard(props: AddExpenseProps) {
         editing ? "save it" : "add the expense",
       )
     : null;
+  // OK (or Escape) closes it and goes to the first field still to confirm
+  const toFirstUnconfirmed = () => {
+    const first = unconfirmedAsk?.[0];
+    setUnconfirmedAsk(null);
+    if (first) document.getElementById(SUGGESTED_INPUT[first])?.focus();
+  };
 
   return (
     <form
@@ -664,8 +670,10 @@ export function AddExpenseCard(props: AddExpenseProps) {
             : null
         }
         invalid={errors.has("file")}
-        // the reading cat in the box's place while it reads (the user, 2026-11-26)
-        busy={reader.reading ? <ReadingInBox status={readerStatus} /> : null}
+        // Minty scanning in the preview's place while it reads (the user, 2026-12-07)
+        busy={reader.reading ? <ReadingInPreview status={readerStatus} /> : null}
+        // the second way into a read (the user, 2026-12-07): the box's own picker, on its title line
+        reader={{ status: readerStatus, reading: reader.reading }}
         onFile={(f) => {
           revoke(pickedRef.current);
           const next = f ? { file: f, url: URL.createObjectURL(f) } : null;
@@ -706,7 +714,10 @@ export function AddExpenseCard(props: AddExpenseProps) {
           // the more specific word on a refused read too: "a bank payment confirmation"
           <ReadFailedLine text={documentWarningText(documentWarning, "receipt")} />
         ) : null}
-        {file !== null && !readerOff() ? <ReaderBlockedNote status={readerStatus} /> : null}
+        {/* the used-up reason: under a receipt, and beside the disabled Read with Minty */}
+        {(file !== null || readerStatus?.enabled) && !readerOff() ? (
+          <ReaderBlockedNote status={readerStatus} />
+        ) : null}
       </ReceiptDrop>
       <div role="status" aria-live="polite" className="sr-only">
         {entry.announcement}
@@ -932,16 +943,10 @@ export function AddExpenseCard(props: AddExpenseProps) {
           title={askWords.title}
           image="dont"
           busy={false}
-          confirmLabel={editing ? "Save anyway" : "Add anyway"}
-          onConfirm={() => {
-            wavedThrough.current = unconfirmedAsk.join();
-            setUnconfirmedAsk(null);
-            void submit();
-          }}
-          onBack={() => {
-            setUnconfirmedAsk(null);
-            document.getElementById(SUGGESTED_INPUT[unconfirmedAsk[0]])?.focus();
-          }}
+          confirmLabel="OK"
+          hideBack
+          onConfirm={toFirstUnconfirmed}
+          onBack={toFirstUnconfirmed}
         >
           <p>{askWords.text}</p>
         </QuestionDialog>
@@ -1229,11 +1234,12 @@ function ReceiptDrop({
   invalid,
   onFile,
   busy = null,
+  reader,
   children,
 }: {
   /**
-   * Drawn in the box's place while set - the large reading cat (the user, 2026-11-26); the box,
-   * and picking or dropping a file, come back when it goes.
+   * Drawn in the preview's place while set - Minty scanning (the user, 2026-12-07; the box's place
+   * from 2026-11-26), with the receipt row and the box hidden; they come back when it goes.
    */
   busy?: ReactNode;
   picked: Picked | null;
@@ -1243,6 +1249,8 @@ function ReceiptDrop({
   saved?: { item: AttachmentPreviewItem | null; failed: boolean } | null;
   invalid: boolean;
   onFile: (file: File) => void;
+  /** The reader, for "Read with Minty" at the end of the title line (it opens this box's picker). */
+  reader?: { status: ReaderStatus | null; reading: boolean };
   children?: ReactNode;
 }) {
   const toast = useToast();
@@ -1296,10 +1304,23 @@ function ReceiptDrop({
 
   return (
     <div className="mb-6">
-      <span id="receipt_label" className={LABEL}>
-        Receipt/Document <Star />
-      </span>
-      {shown ? (
+      {/* the title and "Read with Minty" share a line; on a narrow phone the button wraps under it */}
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <span id="receipt_label" className="block text-sm font-medium text-flask-gray-700">
+          Receipt/Document <Star />
+        </span>
+        {reader ? (
+          <ReadWithMinty
+            status={reader.status}
+            reading={reader.reading}
+            onPick={() => input.current?.click()}
+          />
+        ) : null}
+      </div>
+      {busy ? (
+        // Minty scanning in the preview's place while it reads (the user, 2026-12-07)
+        <div className="mb-3 min-w-0">{busy}</div>
+      ) : shown ? (
         <div className="mb-3 min-w-0">
           <FilePreviewPane
             item={shown.item}
@@ -1312,15 +1333,13 @@ function ReceiptDrop({
           {saved?.failed ? "This receipt can't be shown here." : "Loading preview…"}
         </div>
       ) : null}
-      {rowName ? <ReceiptRow name={rowName} onReplace={() => input.current?.click()} /> : null}
-      {busy ? (
-        <>
-          {busy}
-          {/* the picker stays in the page (tests reach it by its id); nothing opens it meanwhile */}
-          {picker}
-        </>
-      ) : attached ? (
-        // a receipt is attached: no box, the picker stays for the reader and the tests
+      {/* the attachment field is hidden while Minty scans (the user, 2026-12-07) */}
+      {rowName && !busy ? (
+        <ReceiptRow name={rowName} onReplace={() => input.current?.click()} />
+      ) : null}
+      {busy || attached ? (
+        // scanning, or a receipt is attached: no box; the picker stays in the page (the reader
+        // and the tests reach it by its id), and nothing opens it while Minty scans
         picker
       ) : (
         <div

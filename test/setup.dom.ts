@@ -5,7 +5,9 @@
 
 import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { afterEach, beforeEach } from "vitest";
+
+import { _setMinReadingMsForTests } from "@minty/shared/reader";
 
 // findBy*/waitFor wait 2.5s, not the default 1s - the sibling apps' setting, for full-suite runs.
 configure({ asyncUtilTimeout: 2500 });
@@ -21,3 +23,7 @@ afterEach(() => {
   localStorage.clear();
   sessionStorage.clear();
 });
+
+// A read answers as soon as it is posted here: the 3 s floor (the user, 2026-12-07) is
+// @minty/shared's to test, with fake timers.
+beforeEach(() => _setMinReadingMsForTests(0));

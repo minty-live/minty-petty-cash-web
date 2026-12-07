@@ -142,14 +142,11 @@ const attach = (file: File) => userEvent.upload(screen.getByTestId("expense_file
 const attachAndRead = attach;
 const amount = () => screen.getByRole("textbox", { name: /Expense Amount/ });
 const description = () => screen.getByRole("textbox", { name: "Description" });
-// Add with suggestions not confirmed asks first (the owner, 2026-12-02): go on as it is
-const addAnyway = async () =>
-  userEvent.click(
-    within(await screen.findByRole("dialog", { name: /Check the suggestions/ })).getByRole(
-      "button",
-      { name: "Add anyway" },
-    ),
-  );
+// Add is refused while an amber suggestion is not confirmed (the user, 2026-12-07): confirm them all
+const confirmAll = async () => {
+  for (const button of screen.queryAllByRole("button", { name: /^Confirm the / }))
+    await userEvent.click(button);
+};
 // the drop box shows only while there is no receipt (the owner, 2026-12-02)
 const dropBox = () => screen.queryByRole("button", { name: /Receipt\/Document/ });
 const supplier = () => screen.getByRole("combobox", { name: /Suppliers/ });
@@ -209,10 +206,10 @@ describe("the company's AI allowance", () => {
   });
 });
 
-// The owner, 2026-12-02: a small Confirm on every suggestion line, and a warning on Add while any
-// suggestion is not confirmed (Go back / Add anyway).
+// The owner, 2026-12-02: a small Confirm on every amber suggestion line. Add while any is not
+// confirmed was a warning with "Add anyway"; since the user, 2026-12-07, it is refused (one OK).
 describe("confirming the reader's suggestions", () => {
-  const WARNING = "Check the suggestions?";
+  const WARNING = "Confirm the suggestions";
   const confirmButtons = () => screen.queryAllByRole("button", { name: /^Confirm the / });
   // an inferred description: it and its account are amber, amount and supplier teal
   const UNSURE = {
@@ -245,7 +242,7 @@ describe("confirming the reader's suggestions", () => {
     expect(confirmButtons()).toHaveLength(1);
   });
 
-  it("Add with an amber suggestion not confirmed asks first; Go back sends nothing and goes to it", async () => {
+  it("Add with an amber suggestion not confirmed is refused; OK sends nothing and goes to it", async () => {
     const { calls } = await readAll();
     await userEvent.click(screen.getByRole("button", { name: "Confirm the description" }));
 
@@ -253,26 +250,47 @@ describe("confirming the reader's suggestions", () => {
 
     const dialog = await screen.findByRole("dialog", { name: new RegExp(WARNING) });
     expect(dialog).toHaveTextContent(
-      "Minty filled the account from the receipt and it isn't confirmed yet. Check it, or add the expense as it is.",
+      "Minty filled the account from the receipt and it isn't confirmed yet. Confirm, change or clear it before you add the expense.",
     );
     expect(calls.adds).toEqual([]);
-    await userEvent.click(within(dialog).getByRole("button", { name: "Go back" }));
+    // no way through: one OK, no "Add anyway" and no Go back
+    expect(within(dialog).queryByRole("button", { name: /anyway/ })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Go back" })).toBeNull();
+    await userEvent.click(within(dialog).getByRole("button", { name: "OK" }));
     expect(screen.queryByRole("dialog", { name: new RegExp(WARNING) })).toBeNull();
     expect(account()).toHaveFocus();
     expect(calls.adds).toEqual([]);
   });
 
-  it("Add anyway adds the expense once, as it is", async () => {
+  it("Add is refused every time until each amber suggestion is confirmed, then adds once", async () => {
     const { calls, props } = await readAll();
-    await userEvent.click(screen.getByRole("button", { name: "Add" }));
-    const dialog = await screen.findByRole("dialog", { name: new RegExp(WARNING) });
-    expect(dialog).toHaveTextContent("Minty filled the description and account from the receipt");
+    for (let i = 0; i < 2; i += 1) {
+      await userEvent.click(screen.getByRole("button", { name: "Add" }));
+      const dialog = await screen.findByRole("dialog", { name: new RegExp(WARNING) });
+      expect(dialog).toHaveTextContent("Minty filled the description and account from the receipt");
+      await userEvent.click(within(dialog).getByRole("button", { name: "OK" }));
+      expect(description()).toHaveFocus(); // the first one still to confirm
+    }
+    expect(calls.adds).toEqual([]);
 
-    await userEvent.click(within(dialog).getByRole("button", { name: "Add anyway" }));
+    await confirmAll();
+    await userEvent.click(screen.getByRole("button", { name: "Add" }));
 
     await waitFor(() => expect(props.onAdded).toHaveBeenCalled());
     expect(calls.adds).toHaveLength(1);
     expect(calls.adds[0].get("amount")).toBe("48.8");
+  });
+
+  it("changing an amber suggestion lets Add through as confirming does", async () => {
+    const { calls, props } = await readAll();
+    await userEvent.clear(description());
+    await userEvent.type(description(), "Printer paper");
+    await userEvent.click(screen.getByRole("button", { name: "Confirm the account" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Add" }));
+
+    await waitFor(() => expect(props.onAdded).toHaveBeenCalled());
+    expect(calls.adds[0].get("description")).toBe("Printer paper");
   });
 
   it("asks nothing once every amber suggestion is confirmed", async () => {
@@ -311,6 +329,69 @@ describe("confirming the reader's suggestions", () => {
 
     await waitFor(() => expect(props.onAdded).toHaveBeenCalled());
     expect(calls.adds).toHaveLength(1);
+  });
+});
+
+// The user, 2026-12-07: two ways into a read - attach in the box (read at once), or press
+// "Read with Minty", which opens the same file picker.
+describe("Read with Minty", () => {
+  const readButton = () => screen.queryByRole("button", { name: "Read with Minty" });
+  const picker = () => screen.getByTestId("expense_files") as HTMLInputElement;
+
+  it("sits on the receipt's title line and opens the file picker", async () => {
+    api({ suggestions: SUGGESTIONS, reason: null });
+    show();
+    const opened = vi.spyOn(picker(), "click");
+    const button = readButton();
+    expect(button).not.toBeNull();
+    expect(button).toHaveAttribute("type", "button");
+    await userEvent.click(button!);
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it("a receipt picked through it is attached and read once", async () => {
+    const calls = api({ suggestions: SUGGESTIONS, reason: null });
+    show();
+    await userEvent.click(readButton()!);
+    await attach(png());
+    await waitFor(() => expect(amount()).toHaveValue("48.80"));
+    expect(calls.reads).toHaveLength(1);
+  });
+
+  it("with a receipt attached it still asks for a file: the new one replaces it and is read", async () => {
+    const calls = api({ suggestions: SUGGESTIONS, reason: null });
+    show();
+    await attach(png());
+    await waitFor(() => expect(amount()).toHaveValue("48.80"));
+    const opened = vi.spyOn(picker(), "click");
+    await userEvent.click(readButton()!);
+    expect(opened).toHaveBeenCalledTimes(1);
+    await attach(png("lunch.png"));
+    expect(screen.getByRole("button", { name: "Replace lunch.png" })).toBeInTheDocument();
+    await waitFor(() => expect(calls.reads).toHaveLength(2));
+  });
+
+  it("is not there with the reader switched off", () => {
+    api(READER_OFF_ANSWER);
+    show({ reader: { enabled: false } });
+    expect(readButton()).toBeNull();
+  });
+
+  it("is disabled once the allowance is used up, with the reason beside it", () => {
+    api({ suggestions: SUGGESTIONS, reason: null });
+    show({ reader: { ...OPEN, percent_left: 0, blocked: true } });
+    expect(readButton()).toBeDisabled();
+    expect(readButton()).toHaveAccessibleDescription(/used its AI allowance/);
+  });
+
+  it("is disabled while a receipt is being read", async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    api(() => new Promise((resolve) => (answer = resolve)));
+    show();
+    await attach(png());
+    await waitFor(() => expect(readButton()).toBeDisabled());
+    answer({ suggestions: SUGGESTIONS, reason: null });
+    await waitFor(() => expect(readButton()).toBeEnabled());
   });
 });
 
@@ -421,12 +502,16 @@ describe("the receipt reader in Add New Expense", () => {
     await attachAndRead(png());
     expect(await screen.findByText("Minty is reading your receipt…")).toBeInTheDocument();
     expect(document.querySelector("video")).not.toBeNull();
-    // the cat takes the drop box's place while it reads (the user, 2026-11-26)
+    // the user, 2026-12-07: Minty scans in the preview's place, and the attachment field is hidden
+    expect(screen.queryByTestId("file-preview-scroll")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Replace taxi.png" })).toBeNull();
     expect(dropBox()).toBeNull();
+    expect(screen.getByRole("button", { name: "Read with Minty" })).toBeDisabled();
     await userEvent.type(description(), "Taxi");
     answer({ suggestions: SUGGESTIONS, reason: null });
     await waitFor(() => expect(screen.queryByText("Minty is reading your receipt…")).toBeNull());
-    expect(document.querySelector("video")).toBeNull(); // gone the moment the answer arrives
+    expect(document.querySelector("video")).toBeNull(); // gone when the read ends
+    expect(screen.getByTestId("file-preview-scroll")).toBeInTheDocument(); // the preview is back
     // no box after it either: a receipt is attached (the owner, 2026-12-02)
     expect(dropBox()).toBeNull();
     expect(screen.getByRole("button", { name: "Replace taxi.png" })).toBeInTheDocument();
@@ -442,8 +527,9 @@ describe("the receipt reader in Add New Expense", () => {
     await attachAndRead(png());
     expect(await screen.findByText("Reading…")).toBeInTheDocument();
     expect(screen.queryByText("Minty is reading your receipt…")).toBeNull();
-    // the same cat takes the box's place (the user, 2026-11-26)
+    // the same cat, in the preview's place (the user, 2026-12-07)
     expect(dropBox()).toBeNull();
+    expect(screen.queryByTestId("file-preview-scroll")).toBeNull();
   });
 
   it("an error takes the cat away and says why", async () => {
@@ -582,8 +668,8 @@ describe("the receipt reader in Add New Expense", () => {
     expect(supplier()).toHaveAccessibleDescription(
       "Please check. It isn't in your contacts yet, so it's added when you save this expense.",
     );
+    await confirmAll(); // a new supplier is amber: Add is refused until it is confirmed
     await userEvent.click(screen.getByRole("button", { name: "Add" }));
-    await addAnyway(); // a new supplier is amber and not confirmed: the warning asks first
     await waitFor(() => expect(props.onAdded).toHaveBeenCalled());
     const sent = calls.adds[0];
     expect(sent.get("new_supplier_token")).toBe("signed");

@@ -926,17 +926,12 @@ const SUGGESTIONS = {
 
 const attachReceipt = (page: Page, name = "taxi.png") =>
   page.getByTestId("expense_files").setInputFiles({ name, mimeType: "image/png", buffer: PNG });
-/** Add with suggestions not confirmed asks first (the owner, 2026-12-02): go on as it is. */
-const addAnyway = (page: Page) =>
-  page
-    .getByRole("dialog", { name: /Check the suggestions/ })
-    .getByRole("button", { name: "Add anyway" })
-    .click();
 /** The old "Read receipt" press - gone since 2026-11-26 (the user): attaching reads. */
 const readButton = (page: Page) => page.getByRole("button", { name: "Read receipt" });
 
-// The owner, 2026-12-02: a small Confirm on each suggestion line; Add asks while any is left.
-test("Confirm keeps an amber suggestion and takes its line; Add asks about the rest, Go back sends nothing", async ({
+// The owner, 2026-12-02: a small Confirm on each amber suggestion line; Add is refused while any is
+// left (the user, 2026-12-07: one OK, no "Add anyway").
+test("Confirm keeps an amber suggestion and takes its line; Add is refused for the rest, then adds once", async ({
   page,
 }) => {
   let added = 0;
@@ -971,12 +966,20 @@ test("Confirm keeps an amber suggestion and takes its line; Add asks about the r
   await expect(description).toBeFocused();
 
   await page.getByRole("button", { name: "Add", exact: true }).click();
-  const ask = page.getByRole("dialog", { name: /Check the suggestions/ });
+  const ask = page.getByRole("dialog", { name: /Confirm the suggestions/ });
   await expect(ask).toContainText("Minty filled the account from the receipt");
-  await ask.getByRole("button", { name: "Go back" }).click();
+  await expect(ask.getByRole("button", { name: /anyway/ })).toHaveCount(0);
+  await ask.getByRole("button", { name: "OK" }).click();
   await expect(ask).toHaveCount(0);
   expect(added).toBe(0);
   await expectNoHorizontalScroll(page);
+
+  // OK put the keyboard on the account, whose list opens on focus: close it, then confirm
+  await expect(page.getByRole("combobox", { name: /Account Code/ })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Confirm the account" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect.poll(() => added).toBe(1);
 });
 
 test("the receipt reader: the reading cat, then suggestions in the empty fields, marked - nothing saved until Add", async ({
@@ -1544,4 +1547,49 @@ test("an iPhone HEIC receipt is taken as it is and shown as a JPEG where the bro
   await expect(page.getByText("This photo can be viewed once it's saved.")).toBeVisible();
   await expect(toast(page, /I can take/)).toHaveCount(0);
   await expectNoHorizontalScroll(page);
+});
+
+// The user, 2026-12-07: "Read with Minty" on the receipt's title line opens the same file picker,
+// and the receipt picked through it is read at once.
+test("Read with Minty opens the file picker, and the receipt picked is read", async ({ page }) => {
+  const reads: string[] = [];
+  await openWith(page, expensesAnswer(), {
+    onExtract: (req, route) => {
+      reads.push(req.postData() ?? "");
+      return route.fulfill({ json: { suggestions: SUGGESTIONS, reason: null } });
+    },
+  });
+  await page.getByRole("button", { name: "Add New Expense" }).click();
+  const button = page.getByRole("button", { name: "Read with Minty" });
+  await expect(button).toBeVisible();
+  const chooser = page.waitForEvent("filechooser");
+  await button.click();
+  await (await chooser).setFiles({ name: "taxi.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.getByRole("textbox", { name: /Expense Amount/ })).toHaveValue("48.80");
+  expect(reads).toHaveLength(1);
+  await expectNoHorizontalScroll(page);
+});
+
+// The user, 2026-12-07: Minty scans in the preview's place for at least 3 s, the attachment field
+// hidden meanwhile; an answer that comes back at once fills the fields only as the scan ends.
+test("Minty scans in the preview's place for at least 3 seconds, then the fields fill", async ({
+  page,
+}) => {
+  await openWith(page, expensesAnswer(), {
+    onExtract: (_req, route) => route.fulfill({ json: { suggestions: SUGGESTIONS, reason: null } }),
+  });
+  await page.getByRole("button", { name: "Add New Expense" }).click();
+  const started = Date.now();
+  await attachReceipt(page);
+  const scan = page.getByRole("status").filter({ hasText: "Minty is reading your receipt…" });
+  await expect(scan).toBeVisible();
+  await expect(page.getByRole("button", { name: "Replace taxi.png" })).toHaveCount(0);
+  await expect(page.getByTestId("file-preview-scroll")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Read with Minty" })).toBeDisabled();
+  const amount = page.getByRole("textbox", { name: /Expense Amount/ });
+  await expect(amount).toHaveValue("48.80", { timeout: 8000 });
+  expect(Date.now() - started).toBeGreaterThanOrEqual(3000);
+  await expect(scan).toHaveCount(0);
+  await expect(page.getByTestId("file-preview-scroll")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Replace taxi.png" })).toBeVisible();
 });

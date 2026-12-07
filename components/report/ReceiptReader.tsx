@@ -4,8 +4,9 @@
  * The receipt reader in Add New Expense, drawn as Flask's classic page drew it
  * (`static/js/expense_ai.js`, Minty `351e942`): the read itself (`POST /reports/expenses/extract`)
  * and the pieces the card draws around its fields. The user, 2026-11-26: a receipt is read as soon
- * as it is attached (no "Read receipt" press, which the owner had asked for on 2026-11-18), with the
- * reading cat in the drop zone's place; a failed read says why, with Try again (twice) and Fill in
+ * as it is attached (the owner's "Read receipt" press of 2026-11-18 went; since 2026-12-07 "Read
+ * with Minty" on the title line opens the same picker - `ReadWithMinty`), with Minty scanning in
+ * the preview's place for at least 3 s (2026-12-07); a failed read says why, with Try again (twice) and Fill in
  * manually; nothing about how much allowance is left, only the reason once it is used up (the
  * receipt is then taken but not read). Also the line under a suggested field with Clear and the
  * grey note offering the receipt's different reading. The rules are lib/expenseAi.ts; the read and
@@ -19,6 +20,7 @@
 import {
   AllowanceNote,
   PLEASE_CHECK,
+  ReadButton,
   ReaderNote,
   ReadFailedNotice,
   readFailureText,
@@ -36,6 +38,7 @@ import { pettyCashFetch } from "@/lib/apiClient";
 import {
   CLEAR_LABEL,
   FIELD_NAMES,
+  readerOff,
   RECEIPT_LATCH,
   suggestedText,
   USE_LABEL,
@@ -89,8 +92,8 @@ export function useReceiptReader(
 const ALLOWANCE_ID = "expense_ai_allowance";
 
 /**
- * A receipt is read as soon as it is attached (the user, 2026-11-26: no "Read receipt" button, no
- * "% of your AI allowance left"). Once the company's allowance is used up the receipt is still
+ * A receipt is read as soon as it is attached (the user, 2026-11-26; and through "Read with Minty"
+ * since 2026-12-07), with no "% of your AI allowance left". Once the company's allowance is used up the receipt is still
  * taken but not read, and this says why ("Your company has used its AI allowance…", or "AI
  * reading is paused until {date}…"); otherwise it draws nothing.
  */
@@ -98,13 +101,45 @@ export function ReaderBlockedNote({ status }: { status: ReaderStatus | null }) {
   return <AllowanceNote id={ALLOWANCE_ID} status={status} />;
 }
 
+/** The second way into a read (the user, 2026-12-07), beside attaching in the box. */
+export const READ_WITH_MINTY = "Read with Minty";
+
 /**
- * While the receipt is read: the reading cat in the receipt box's place (the user, 2026-11-26;
- * `ReceiptDrop`'s `busy`) - the same cat for everyone, "Minty is reading your receipt…" in the
- * person's first day of reading, "Reading…" after.
+ * "Read with Minty" on the receipt's title line (the user, 2026-12-07): it opens the box's own file
+ * picker (`onPick`), so a receipt picked through it is attached - replacing one already there - and
+ * read at once, as one picked in the box is. Not drawn while the reader is off or its status is not
+ * known yet; disabled while a read runs, and once the allowance is used up with the reason
+ * (`ReaderBlockedNote`) as its description.
  */
-export function ReadingInBox({ status }: { status: ReaderStatus | null }) {
-  return <ReadingCat size={readingCatSize(status)} document="receipt" place="zone" />;
+export function ReadWithMinty({
+  status,
+  reading,
+  onPick,
+}: {
+  status: ReaderStatus | null;
+  reading: boolean;
+  onPick: () => void;
+}) {
+  if (!status?.enabled || readerOff()) return null;
+  const blocked = Boolean(status.blocked);
+  return (
+    <ReadButton
+      label={READ_WITH_MINTY}
+      onClick={onPick}
+      disabled={blocked || reading}
+      describedBy={blocked ? ALLOWANCE_ID : undefined}
+    />
+  );
+}
+
+/**
+ * While the receipt is read: Minty scanning in the preview's place, for at least 3 s (the user,
+ * 2026-12-07; `ReceiptDrop`'s `busy`, which hides the receipt row and box meanwhile) - the same
+ * cat for everyone, "Minty is reading your receipt…" in the person's first day of reading,
+ * "Reading…" after.
+ */
+export function ReadingInPreview({ status }: { status: ReaderStatus | null }) {
+  return <ReadingCat size={readingCatSize(status)} document="receipt" place="preview" />;
 }
 
 /**
