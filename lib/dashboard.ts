@@ -63,10 +63,14 @@ export function reportSpan(home: Home): { earliest: string; latest: string } | n
   return days.length ? { earliest: days[0], latest: days[days.length - 1] } : null;
 }
 
-/** A day between the first report and today with no submitted report: red on the calendar. */
+/**
+ * A past day with no submitted report: red on the calendar. It counts from the first report or,
+ * before any, from the day reporting starts - the onboarding floor (the user, 2026-12-07: a company
+ * with only a draft saw no red day at all). No report and no floor: nothing is red.
+ */
 export function isMissing(home: Home, day: string): boolean {
-  const span = reportSpan(home);
-  return !!span && span.earliest <= day && day < home.server_today && !home.published[day];
+  const from = reportSpan(home)?.earliest ?? onboardingFloor(home);
+  return !!from && from <= day && day < home.server_today && !home.published[day];
 }
 
 /**
@@ -95,28 +99,44 @@ export function firstReportDay(home: Home): string | null {
 }
 
 /**
- * Whether a calendar day does anything when tapped (Flask's `isClickable`):
- * today; a submitted day; the day after the last submitted report; and, before any report,
- * a future day or a past day on or after the onboarding floor.
+ * Whether a calendar day does anything when tapped (Flask's `isClickable`): today; a submitted day;
+ * the day after the last submitted report; and, before any report, a past day on or after the
+ * onboarding floor. Never a future day (the user, 2026-12-07 - Flask opened them before the first
+ * report, and the day after the last report even when that was tomorrow).
  */
 export function isClickable(home: Home, day: string): boolean {
+  if (day > home.server_today) return false;
   if (day === home.server_today) return true;
   if (home.published[day]) return true;
   const span = reportSpan(home);
   if (span) return day === addDays(span.latest, 1);
-  if (day > home.server_today) return true;
   const floor = onboardingFloor(home);
   return !floor || day >= floor;
 }
 
-export type DayState = "today" | "submitted" | "missing" | "open" | "idle";
+export type DayState = "submitted" | "missing" | "open" | "idle";
 
-/** A day's look, first match wins - Flask's order: today, submitted, missing, clickable, the rest. */
+/**
+ * A day's look, first match wins: submitted, missing, clickable, the rest. Today is no longer a
+ * state (the user, 2026-12-07): it shows its own state and carries a quiet marker (`isToday`).
+ */
 export function dayState(home: Home, day: string): DayState {
-  if (day === home.server_today) return "today";
   if (home.published[day]) return "submitted";
   if (isMissing(home, day)) return "missing";
   return isClickable(home, day) ? "open" : "idle";
+}
+
+/** The server's today: the calendar's quiet marker (a bold number and a dot), not a legend item. */
+export function isToday(home: Home, day: string): boolean {
+  return day === home.server_today;
+}
+
+/**
+ * The calendar's "Selected" day (the user, 2026-12-07): the report on screen - the day clicked,
+ * else the open draft Daily Report Progress shows, else none.
+ */
+export function selectedDay(home: Home, selected: string | null): string | null {
+  return selected ?? (home.draft ? home.draft_date : null);
 }
 
 /** Yesterday has no report although earlier days do: today's must wait. */
@@ -195,6 +215,8 @@ export function startProblem(home: Home, day: string): string | null {
     const floor = onboardingFloor(home);
     if (floor && day < floor)
       return `Transaction date must be on or after your onboarding date (${floor}).`;
+    // a first report is never in the future either (the server refuses it; say so first)
+    if (day > home.server_today) return futureDayProblem(home.server_today);
   }
   if (day === home.server_today && previousDayUnfinished(home)) return PREVIOUS_DAY_FIRST;
   return null;

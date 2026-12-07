@@ -90,11 +90,13 @@
   --color-flask-chart-bar: var(--color-chart-bar);
   --color-flask-chart-label: var(--color-chart-label);
   --color-flask-chart-day: var(--color-chart-day);
-  /* The Report Calendar keeps main's own colours (owner, 2026-11-18): Today green, Not Submitted
-     coral, Submitted pale grey - not the status roles. */
-  --color-flask-cal-today: var(--color-calendar-today);
+  /* The Report Calendar (the user, 2026-12-07, replacing the owner's 18 Nov "main's own colours"):
+     Submitted and Not Submitted in soft status colours with readable numbers; today is a quiet
+     marker (bold + a teal dot), no longer a green fill; the report on screen is outlined teal. */
   --color-flask-cal-missing: var(--color-calendar-missing);
+  --color-flask-cal-missing-ink: var(--color-calendar-missing-ink);
   --color-flask-cal-submitted: var(--color-calendar-submitted);
+  --color-flask-cal-submitted-ink: var(--color-calendar-submitted-ink);
   --color-flask-chart-day-label: var(--color-chart-day-label);
   --color-flask-pie-1: var(--color-chart-pie-1);
   --color-flask-pie-2: var(--color-chart-pie-2);

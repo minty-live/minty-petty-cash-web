@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 
-import { dayState, isClickable, type DayState, type Home } from "@/lib/dashboard";
+import {
+  dayState,
+  isClickable,
+  isToday,
+  selectedDay,
+  type DayState,
+  type Home,
+} from "@/lib/dashboard";
 import {
   formatDay,
   formatMonth,
@@ -15,21 +22,21 @@ import {
 const CELL =
   "calendar-day flex h-10 items-center justify-center rounded-flask-lg py-2 text-center text-sm";
 
-/** Flask's `createCalendarDay` classes, by state. */
+/** A day's look by state (the user, 2026-12-07: soft status colours, readable numbers). */
 const LOOK: Record<DayState, string> = {
-  today:
-    "cursor-pointer bg-flask-cal-today font-medium text-flask-on-primary hover:bg-flask-cal-today/80",
   submitted:
-    "cursor-pointer bg-flask-cal-submitted font-medium text-flask-gray-500 hover:bg-flask-cal-submitted/80",
+    "cursor-pointer bg-flask-cal-submitted font-medium text-flask-cal-submitted-ink hover:bg-flask-cal-submitted/80",
   missing:
-    "cursor-pointer bg-flask-cal-missing font-medium text-flask-on-primary hover:bg-flask-cal-missing/80",
+    "cursor-pointer bg-flask-cal-missing font-medium text-flask-cal-missing-ink hover:bg-flask-cal-missing/80",
   open: "cursor-pointer text-flask-gray-500 hover:bg-flask-hover",
   idle: "text-flask-gray-400",
 };
-const PICKED =
-  "cursor-pointer border-2 border-flask-selected-edge bg-flask-teal-soft font-medium text-flask-link hover:bg-flask-hover";
+/** The report on screen: a teal outline over the day's own colour, which keeps its status. */
+const SELECTED = "ring-2 ring-inset ring-flask-selected-edge";
+/** Today: a quiet marker - a bold number with a teal dot under it - never a legend item. */
+const TODAY =
+  "relative font-bold after:absolute after:bottom-1 after:left-1/2 after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-flask-link after:content-['']";
 const SAY: Record<DayState, string> = {
-  today: "today",
   submitted: "submitted",
   missing: "not submitted",
   open: "",
@@ -37,9 +44,9 @@ const SAY: Record<DayState, string> = {
 };
 
 /**
- * Flask's "Report Calendar", exactly: the heading, the month bar (grey, ‹ month year ›), a white
- * grid of 42 days with the weekday row, and the legend in a grey bar. Today green, submitted pale
- * grey, not-submitted red, a picked day teal-outlined.
+ * Flask's "Report Calendar": the heading, the month bar (grey, ‹ month year ›), a white grid of 42
+ * days with the weekday row, and the legend in a grey bar. Submitted soft green, Not Submitted soft
+ * red, the report on screen outlined teal ("Selected"), today a bold number with a dot (2026-12-07).
  */
 export function ReportCalendar({
   home,
@@ -55,6 +62,8 @@ export function ReportCalendar({
     monthOf(selected ?? (home.draft ? home.draft_date : null) ?? home.server_today),
   );
   const grid = monthGrid(shown.year, shown.month);
+  // "Selected": the day clicked, else the open draft Daily Report Progress shows
+  const onScreen = selectedDay(home, selected);
 
   return (
     <div className="report_calendar_section">
@@ -141,15 +150,22 @@ export function ReportCalendar({
               );
             }
             const state = dayState(home, iso);
-            const look = selected === iso && state === "open" ? PICKED : LOOK[state];
+            const today = isToday(home, iso);
+            const look = [
+              LOOK[state],
+              // an unreported today reads in the page's ink, not the quiet grey
+              today ? `${TODAY}${state === "open" ? " text-flask-gray-900" : ""}` : "",
+              iso === onScreen ? SELECTED : "",
+            ].join(" ");
+            const said = [SAY[state], today ? "today" : ""].filter(Boolean).join(", ");
             return (
               <button
                 key={iso}
                 type="button"
-                aria-pressed={selected === iso}
+                aria-pressed={iso === onScreen}
                 disabled={!isClickable(home, iso)}
                 onClick={() => onPick(iso)}
-                aria-label={`${formatDay(iso)}${SAY[state] ? `, ${SAY[state]}` : ""}`}
+                aria-label={`${formatDay(iso)}${said ? `, ${said}` : ""}`}
                 className={`${CELL} ${look} disabled:cursor-default`}
               >
                 {number}
@@ -163,16 +179,16 @@ export function ReportCalendar({
         <div className="rounded-flask-lg bg-flask-gray-50 px-4 py-3">
           <div className="flex flex-wrap justify-center gap-2 text-xs sm:gap-4">
             <div className="flex items-center gap-1 sm:gap-2">
-              <div className="h-3 w-3 rounded-full bg-flask-cal-submitted sm:h-4 sm:w-4" />
+              <div className="h-3 w-3 rounded-full bg-flask-cal-submitted ring-1 ring-flask-cal-submitted-ink sm:h-4 sm:w-4" />
               <span className="text-flask-gray-700">Submitted</span>
             </div>
             <div className="flex items-center gap-1 sm:gap-2">
-              <div className="h-3 w-3 rounded-full bg-flask-cal-missing sm:h-4 sm:w-4" />
+              <div className="h-3 w-3 rounded-full bg-flask-cal-missing ring-1 ring-flask-cal-missing-ink sm:h-4 sm:w-4" />
               <span className="text-flask-gray-700">Not Submitted</span>
             </div>
             <div className="flex items-center gap-1 sm:gap-2">
-              <div className="h-3 w-3 rounded-full bg-flask-cal-today sm:h-4 sm:w-4" />
-              <span className="text-flask-gray-700">Today</span>
+              <div className="h-3 w-3 rounded-full ring-2 ring-inset ring-flask-selected-edge sm:h-4 sm:w-4" />
+              <span className="text-flask-gray-700">Selected</span>
             </div>
           </div>
         </div>
