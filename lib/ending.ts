@@ -41,8 +41,10 @@ export type ClosePage = {
     bank_deposit: number;
     /** What the count should have come to. */
     expected: number;
-    /** Counted in the till. */
+    /** Counted in the till, the Adjustment included. */
     counted: number;
+    /** The Cash Count's Adjustment: the deposit corrected after submit; null when never changed. */
+    deposit_correction?: number | null;
     safe_box: number;
     difference: { amount: number; kind: DifferenceKind; reason: string };
   };
@@ -60,6 +62,11 @@ export function plain(amount: number): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+}
+
+/** The Cash Count's Adjustment, signed: `+500.00` kept in the till, `-500.00` taken to the bank. */
+export function signedPlain(amount: number): string {
+  return amount > 0 ? `+${plain(amount)}` : plain(amount);
 }
 
 /** A breakdown row's figure: Flask writes "-" for nothing. */

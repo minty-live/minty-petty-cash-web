@@ -48,6 +48,12 @@ export type CashCountPage = CashFigures & {
   /** The company's notes and coins, in its order, with the saved counts. */
   denominations: Denomination[];
   safe_box_balance: number;
+  /**
+   * The Cash Count's Adjustment (owner, 2026-12-07): the deposit corrected after submit - what stayed
+   * in the till (+) or left it for the bank (-) - counted in the till. null: the deposit was never
+   * changed (the row is not shown). Absent from an older API.
+   */
+  deposit_correction?: number | null;
   discrepancy: { amount: number; kind: DifferenceKind; reason: string };
 };
 
@@ -116,8 +122,12 @@ export function rowTotal(value: number, count: number): number {
 export function tillTotal(
   denominations: Pick<Denomination, "id" | "value">[],
   counts: Record<string, number>,
+  adjustment?: number | null,
 ): number {
-  return cents(denominations.reduce((total, d) => total + d.value * (counts[d.id] ?? 0), 0));
+  return cents(
+    denominations.reduce((total, d) => total + d.value * (counts[d.id] ?? 0), 0) +
+      (adjustment ?? 0),
+  );
 }
 
 /** (counted till + safebox) - expected, to the cent: negative is short, positive is over. */

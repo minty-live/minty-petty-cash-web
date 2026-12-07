@@ -2,14 +2,12 @@
 
 import {
   useEffect,
-  useImperativeHandle,
   useRef,
   useState,
   type DragEvent,
   type FormEvent,
   type KeyboardEvent,
   type ReactNode,
-  type Ref,
 } from "react";
 
 import { useAmountInput } from "@minty/shared/amountInput";
@@ -140,19 +138,7 @@ function sentenceOf(err: unknown): string | null {
   return body && typeof body.error === "string" ? body.error : null;
 }
 
-/** What the page can ask of an open card (`ref`). */
-export type AddExpenseHandle = {
-  /**
-   * The card's own Add (Save, editing a line), as its button does: true once the line is saved
-   * (`onAdded`/`onSaved` have run), false on any refusal - the card keeps its messages and
-   * questions (missing fields, DUP1's duplicate question, the server's sentence).
-   */
-  submit: () => Promise<boolean>;
-};
-
 export type AddExpenseProps = {
-  /** The step's Save & Next / Save & Exit with this card open (plan item 3, 2026-11-20). */
-  ref?: Ref<AddExpenseHandle>;
   day: string;
   code: string | null;
   suppliers: Supplier[];
@@ -227,7 +213,6 @@ export function AddExpenseCard(props: AddExpenseProps) {
     onEntry,
     setBusy,
     onNoDraft,
-    ref,
   } = props;
   const editing = line !== null;
   const toast = useToast();
@@ -538,8 +523,6 @@ export function AddExpenseCard(props: AddExpenseProps) {
         form.append(name, value);
     return sendNew(form);
   }
-
-  useImperativeHandle(ref, () => ({ submit }));
 
   /** DUP1's 409 (`lib/duplicates.ts`): ask, and Save anyway sends `form` again with the flag. */
   function askDuplicate(err: unknown, form: FormData, send: (form: FormData) => Promise<unknown>) {

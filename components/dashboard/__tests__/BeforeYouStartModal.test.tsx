@@ -26,7 +26,7 @@ const show = () =>
   );
 
 describe("a changed or missing deposit", () => {
-  it.each(["No, there was a change in the details", "No, there was no deposit"])(
+  it.each(["No, there was a change in the amount", "No, there was no deposit"])(
     "%s: says the deposit is reversed, without naming Xero",
     (choice) => {
       show();

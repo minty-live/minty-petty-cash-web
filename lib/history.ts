@@ -11,6 +11,16 @@ import { formatMoney, NO_CURRENCY_NOTE } from "@/lib/money";
 import { sectionStep, type WizardStep } from "@/lib/wizardPages";
 
 /** One report on the list. Edit and delete are only ever on the latest, never on a draft. */
+/**
+ * What changed since a report was published (the API's `changes`, on an "Updated" row only; owner,
+ * 2026-12-07): each line of its history as a sentence, with who (a first name) and when (ISO), newest
+ * first, at most five - `more` counts the rest. The Updated badge's (i) shows it.
+ */
+export type HistoryChanges = {
+  items: { text: string; by: string | null; at: string | null }[];
+  more: number;
+};
+
 export type HistoryRow = {
   id: string;
   transaction_date: string;
@@ -33,6 +43,8 @@ export type HistoryRow = {
   was_published: boolean;
   /** Changed since it went to Xero (its badge says so; a publish warns, owner 2026-12-01). */
   updated_after_publish: boolean;
+  /** What changed since that publish, for the Updated badge's (i); null on any other row. Absent from an older API. */
+  changes?: HistoryChanges | null;
   /** Its entries are recorded for the company's Xero organisation: a delete takes them out (2026-11-17). */
   xero_removable: boolean;
   /**

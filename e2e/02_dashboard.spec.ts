@@ -172,7 +172,7 @@ test("a deposit yesterday is confirmed before today's report, and a change is se
   await dialog.getByRole("button", { name: "Proceed" }).click();
   await expect(toast(page, "Please select a confirmation option")).toBeVisible();
 
-  await dialog.getByText("No, there was a change in the details").click();
+  await dialog.getByText("No, there was a change in the amount").click();
   await expect(dialog).toContainText("will be reversed.");
   await dialog.getByRole("button", { name: "Proceed" }).click();
 
@@ -200,7 +200,7 @@ test("an empty deposit amount is refused, never sent as 0", async ({ page }) => 
   });
   await page.getByRole("button", { name: "Start New Report" }).click();
   const confirm = page.getByRole("dialog", { name: "Before You Start" });
-  await confirm.getByText("No, there was a change in the details").click();
+  await confirm.getByText("No, there was a change in the amount").click();
   await confirm.getByRole("button", { name: "Proceed" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Deposit to Bank" });
@@ -224,19 +224,31 @@ test("an empty deposit amount is refused, never sent as 0", async ({ page }) => 
   await expect.poll(() => sent).toEqual({ kind: "change", date: "2026-10-13", amount: 0 });
 });
 
-test("a deposit higher than the previous one is refused as Flask did", async ({ page }) => {
-  await enterWith(page, homeAnswer(), async () => {
-    throw new Error("must not be sent");
+test("a deposit higher than the previous one is sent: the API checks the cash on hand (2026-12-07)", async ({
+  page,
+}) => {
+  let sent: Json | null = null;
+  await enterWith(page, homeAnswer(), async (body, route) => {
+    sent = body;
+    await route.fulfill({
+      status: 400,
+      json: {
+        error: "The deposit can't be more than the cash on hand. Enter HKD 1,000.00 or less.",
+      },
+    });
   });
   await page.getByRole("button", { name: "Start New Report" }).click();
   const dialog = page.getByRole("dialog", { name: "Before You Start" });
-  await dialog.getByText("No, there was a change in the details").click();
+  await dialog.getByText("No, there was a change in the amount").click();
   await dialog.getByRole("button", { name: "Proceed" }).click();
   const amount = page.getByRole("dialog", { name: "Deposit to Bank" });
-  await amount.getByRole("textbox", { name: /Deposit Amount/ }).fill("400");
+  await amount.getByRole("textbox", { name: /Deposit Amount/ }).fill("4000");
   await amount.getByRole("button", { name: "Proceed" }).click();
-  await expect(toast(page, "The deposit can't be higher than the previous one.")).toBeVisible();
-  await expect(amount).toHaveCount(0);
+  await expect.poll(() => sent).toEqual({ kind: "change", date: "2026-10-13", amount: 4000 });
+  await expect(
+    toast(page, "The deposit can't be more than the cash on hand. Enter HKD 1,000.00 or less."),
+  ).toBeVisible();
+  await expect(amount).toBeVisible(); // still there, to fix the amount
 });
 
 test("a refused correction is said in a toast", async ({ page }) => {

@@ -13,6 +13,7 @@ import {
   plain,
   plainOrDash,
   salesSplit,
+  signedPlain,
   versusYesterday,
 } from "@/lib/ending";
 
@@ -197,5 +198,13 @@ describe("Sales History (Flask's initializeBarChart, scrollable, seven to a view
     expect(barValue(0)).toBe("0");
     expect(barDate("2026-10-13")).toEqual({ day: "13 OCT", weekday: "TUE" });
     expect(barDate("2026-09-01")).toEqual({ day: "1 SEP", weekday: "TUE" });
+  });
+});
+
+describe("the Cash Count's Adjustment (owner, 2026-12-07)", () => {
+  it("is signed: kept in the till is +, taken to the bank is -, none is 0.00", () => {
+    expect(signedPlain(500)).toBe("+500.00");
+    expect(signedPlain(-1234.5)).toBe("-1,234.50");
+    expect(signedPlain(0)).toBe("0.00");
   });
 });

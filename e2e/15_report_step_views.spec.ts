@@ -263,6 +263,35 @@ test("Cash Count: the counts, the safebox, the shortage and its reason, all lock
   expect(writes).toEqual([]);
 });
 
+test("Cash Count: a deposit corrected after submit is the calculator's Adjustment, in the till (2026-12-07)", async ({
+  page,
+}) => {
+  const base = reportAnswer();
+  const cash = base.cash as Json;
+  // 50 of the 300 deposit stayed in the till: counted 1,050.50 + 50 = 1,100.50
+  await stub(page, {
+    ...base,
+    cash: { ...cash, bank_deposit: 250, deposit_correction: 50, counted: 1100.5 },
+  });
+  await enter(page, view("cash-count"));
+  await expect(page.locator("#actualCashBalance")).toHaveValue("HKD 1,100.50");
+
+  await page.getByRole("button", { name: "Calculator" }).click();
+  const counts = page.getByRole("dialog", { name: "Cash Count" });
+  await expect(counts.getByLabel("Adjustment")).toHaveText("+50.00");
+  await expect(counts.getByText("HKD 1,100.50", { exact: true })).toBeVisible(); // Total Cash Till Balance
+  await expectNoHorizontalScroll(page);
+});
+
+test("Cash Count: no Adjustment when the deposit was never changed", async ({ page }) => {
+  await stub(page);
+  await enter(page, view("cash-count"));
+  await page.getByRole("button", { name: "Calculator" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Cash Count" }).getByText("Adjustment"),
+  ).toHaveCount(0);
+});
+
 // ---- Edit Details on the step pages (owner, 2026-11-17): beside the summary's, the same edits ----
 
 /** The three edits' answers: each the whole Daily Report, with the saved detail. */

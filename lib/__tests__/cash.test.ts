@@ -101,6 +101,12 @@ describe("counts", () => {
     expect(tillTotal(HKD, { n1000: 1, n100: 2, c050: 1, c010: 3 })).toBe(1200.8);
     expect(tillTotal(HKD, {})).toBe(0);
   });
+
+  it("adds the Cash Count's Adjustment - a deposit corrected after submit - to the till", () => {
+    expect(tillTotal(HKD, { n1000: 1 }, 500)).toBe(1500);
+    expect(tillTotal(HKD, { n1000: 1 }, -500)).toBe(500);
+    expect(tillTotal(HKD, { n1000: 1 }, null)).toBe(1000);
+  });
 });
 
 describe("the difference", () => {

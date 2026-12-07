@@ -9,7 +9,7 @@ import { formatAmount } from "@minty/shared/money";
 import { PhoneCard } from "@/components/flask/PhoneCard";
 import { Stepper } from "@/components/flask/Stepper";
 import { useToast } from "@/components/flask/Toasts";
-import { DiscrepancyAlert } from "@/components/report/CashCountStep";
+import { AdjustmentRow, DiscrepancyAlert } from "@/components/report/CashCountStep";
 import { ExpenseDetailsModal, ExpenseRow } from "@/components/report/ExpensesStep";
 import { AmberNote } from "@/components/report/ReportActions";
 import { ReportBadge, StepImage } from "@/components/report/ReportChrome";
@@ -825,6 +825,8 @@ function CountsModal({ report, onClose }: { report: DailyReport; onClose: () => 
             </div>
           );
         })}
+
+        <AdjustmentRow adjustment={report.cash.deposit_correction ?? null} code={code} />
 
         <div className="mb-4 flex items-center justify-between gap-3 rounded-flask-2xl">
           <span className="min-w-0 text-sm font-medium text-flask-gray-700">

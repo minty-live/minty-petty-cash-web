@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { draftKey, fingerprint, readDraft } from "@minty/shared/drafts";
 
@@ -12,7 +12,7 @@ import { useAlreadySaved } from "@/components/report/AlreadySavedDialog";
 import { useStepDraft } from "@/components/report/StepDraft";
 import { useStepLeave } from "@/components/report/StepLeave";
 import { QuestionDialog } from "@/components/ui/QuestionDialog";
-import { AddExpenseCard, type AddExpenseHandle } from "@/components/report/AddExpenseCard";
+import { AddExpenseCard } from "@/components/report/AddExpenseCard";
 import { receiptPreviewItem, useReceiptUrls } from "@/components/report/receiptPreview";
 import { LoadingOverlay, Modal, ReportBadge } from "@/components/report/ReportChrome";
 import { sentenceOf, toOpening, useBackToOpening } from "@/components/report/stepErrors";
@@ -37,9 +37,6 @@ const UNREACHABLE = "We couldn't reach Petty Cash. Check your connection, then r
 const UNSAVED = "You have an unsaved expense. Please save before navigating.";
 const SAVE_FAILED = "I couldn't save that expense. Mind trying again?";
 const DELETE_FAILED = "I couldn't delete that expense. Mind trying again?";
-export const UNADDED_TITLE = "You have an expense you haven't added yet.";
-export const ADD_AND_CONTINUE = "Add it and continue";
-export const LEAVE_IT_OUT = "Leave it out";
 
 type SaveAnswer = { next: "deposit" | "dashboard"; transaction_date: string };
 
@@ -75,11 +72,11 @@ function firstDraftRecord(day: string, lines: ExpenseLine[]): string {
  * A saved line is changed in place (owner, 2026-11-16): the pencil on its row, or Edit in Expense
  * Details, opens the same card filled in ("Edit Expense"). One card is open at a time.
  *
- * Save & Next and Save & Exit with a card open and holding input ask first (plan item 3,
- * 2026-11-20; `UnaddedExpenseDialog`): Add it and continue presses the card's own Add (Save) and,
- * once the line is saved, saves the step; a refusal (missing fields, DUP1's question, the server's
- * sentence) keeps the card and saves nothing. Leave it out drops the card and its draft, then
- * saves. Escape or the backdrop goes back to the card. Line add, edit and delete stay immediate.
+ * While a card is open, Save & Next and Save & Exit are hidden (the owner, 2026-12-07: "so there
+ * won't be many buttons on screen"): the card's own Cancel and Add (Save) are the only buttons, and
+ * the step's come back once it closes. This replaces plan item 3's question (2026-11-20), which those
+ * buttons asked with a card holding input. Leaving by the header's Back still asks (`useStepLeave`).
+ * Line add, edit and delete stay immediate.
  *
  * Left out on purpose: Flask's dead "submit all" path and the read-only view of a submitted report.
  */
@@ -176,10 +173,6 @@ function ExpensesForm({
   const [viewing, setViewing] = useState<ExpenseLine | null>(null);
   const [deleting, setDeleting] = useState<ExpenseLine | null>(null);
   const alreadySaved = useAlreadySaved();
-  // the open card's own Add / Save, for "Add it and continue"
-  const card = useRef<AddExpenseHandle>(null);
-  // Save & Next / Save & Exit pressed with the open card holding input: the question is open
-  const [asking, setAsking] = useState<"next" | "exit" | null>(null);
 
   // the open card is kept in this browser until its Add or Save (auto-saved drafts, 2026-11-20); a
   // saved line's draft is based on the line as it was, so a line changed or deleted since reads stale
@@ -240,33 +233,6 @@ function ExpensesForm({
     }
   }
 
-  /** Save & Next / Save & Exit: an open card holding input asks first. */
-  function saveOrAsk(action: "next" | "exit") {
-    if (cardOpen && cardDirty) setAsking(action);
-    else void save(action);
-  }
-
-  /** "Add it and continue": the card's Add (Save); the step saves only once the line is saved. */
-  async function addAndContinue() {
-    const action = asking;
-    setAsking(null);
-    if (!action) return;
-    const added = (await card.current?.submit()) ?? false;
-    if (added) await save(action);
-  }
-
-  /** "Leave it out": the card and its auto-saved draft go, then the step saves. */
-  function leaveItOut() {
-    const action = asking;
-    setAsking(null);
-    if (!action) return;
-    draft.clear();
-    setAdding(false);
-    setEditing(null);
-    setCardDirty(false);
-    void save(action);
-  }
-
   async function confirmDelete() {
     const line = deleting;
     if (!line) return;
@@ -315,14 +281,6 @@ function ExpensesForm({
         <DeleteExpenseModal
           onCancel={() => setDeleting(null)}
           onDelete={() => void confirmDelete()}
-        />
-      ) : null}
-      {asking ? (
-        <UnaddedExpenseDialog
-          editing={editing !== null}
-          onAdd={() => void addAndContinue()}
-          onLeaveOut={leaveItOut}
-          onBack={() => setAsking(null)}
         />
       ) : null}
       {busy ? <LoadingOverlay text={busy} /> : null}
@@ -405,7 +363,6 @@ function ExpensesForm({
         {draft.restorer}
         {adding ? (
           <AddExpenseCard
-            ref={card}
             key={`new:${cardStart.n}`}
             start={cardStart.start}
             onEntry={(values, file) => setCardEntry({ values, file })}
@@ -433,7 +390,6 @@ function ExpensesForm({
         ) : null}
         {editing ? (
           <AddExpenseCard
-            ref={card}
             key={`${editing.id}:${cardStart.n}`}
             start={cardStart.start}
             onEntry={(values, file) => setCardEntry({ values, file })}
@@ -463,37 +419,42 @@ function ExpensesForm({
         ) : null}
       </div>
 
-      <button
-        type="button"
-        disabled={busy !== null}
-        onClick={() => saveOrAsk("next")}
-        className="group flex w-full items-center justify-center gap-4 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-on-primary shadow-flask-md transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed disabled:opacity-70"
-      >
-        <span>Save &amp; Next</span>
-        <svg
-          className="transition-transform group-hover:translate-x-1"
-          width="14"
-          height="13"
-          viewBox="0 0 14 13"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M10.534 5.66477L6.16282 1.18659L7.31648 -9.53674e-07L13.6377 6.50026L7.31648 13L6.16282 11.8139L10.534 7.33576H0.637695V5.66477H10.534Z"
-            className="fill-flask-on-primary"
-          />
-        </svg>
-      </button>
-      <div className="mt-2 flex justify-center">
-        <button
-          type="button"
-          disabled={busy !== null}
-          onClick={() => saveOrAsk("exit")}
-          className="flex min-h-[40px] items-center justify-center px-4 py-2 text-sm font-medium text-flask-link transition-colors hover:text-flask-link/80"
-        >
-          <span>Save &amp; Exit</span>
-        </button>
-      </div>
+      {/* hidden while a card is open: its own Cancel and Add (Save) are the buttons (owner, 2026-12-07) */}
+      {cardOpen ? null : (
+        <>
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => void save("next")}
+            className="group flex w-full items-center justify-center gap-4 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-on-primary shadow-flask-md transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed disabled:opacity-70"
+          >
+            <span>Save &amp; Next</span>
+            <svg
+              className="transition-transform group-hover:translate-x-1"
+              width="14"
+              height="13"
+              viewBox="0 0 14 13"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M10.534 5.66477L6.16282 1.18659L7.31648 -9.53674e-07L13.6377 6.50026L7.31648 13L6.16282 11.8139L10.534 7.33576H0.637695V5.66477H10.534Z"
+                className="fill-flask-on-primary"
+              />
+            </svg>
+          </button>
+          <div className="mt-2 flex justify-center">
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => void save("exit")}
+              className="flex min-h-[40px] items-center justify-center px-4 py-2 text-sm font-medium text-flask-link transition-colors hover:text-flask-link/80"
+            >
+              <span>Save &amp; Exit</span>
+            </button>
+          </div>
+        </>
+      )}
     </PhoneCard>
   );
 }
@@ -731,42 +692,6 @@ function DetailRow({ label, value }: { label: string; value: string }) {
         {value}
       </span>
     </div>
-  );
-}
-
-/**
- * Save & Next / Save & Exit with an open card holding input (plan item 3, 2026-11-20): Add it and
- * continue, or Leave it out. Escape and the backdrop go back to the card (`onBack`), nothing saved.
- */
-function UnaddedExpenseDialog({
-  editing,
-  onAdd,
-  onLeaveOut,
-  onBack,
-}: {
-  editing: boolean;
-  onAdd: () => void;
-  onLeaveOut: () => void;
-  onBack: () => void;
-}) {
-  return (
-    <QuestionDialog
-      title={UNADDED_TITLE}
-      image="dont"
-      busy={false}
-      confirmLabel={ADD_AND_CONTINUE}
-      backLabel={LEAVE_IT_OUT}
-      backTone="teal"
-      onConfirm={onAdd}
-      onBack={onLeaveOut}
-      onDismiss={onBack}
-    >
-      <p>
-        {editing
-          ? "Your changes to this expense aren't saved yet. Add them before you go on, or leave them out to keep the expense as it was."
-          : "It isn't on this report yet. Add it before you go on, or leave it out to let go of what you typed."}
-      </p>
-    </QuestionDialog>
   );
 }
 

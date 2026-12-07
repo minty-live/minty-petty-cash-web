@@ -224,7 +224,7 @@ export function BeforeYouStartModal({
         <fieldset className="space-y-3">
           <legend className="sr-only">Was the deposit made as stated?</legend>
           {radio("yes", "Yes, amount deposited as stated", false)}
-          {radio("change", "No, there was a change in the details", correctionOff)}
+          {radio("change", "No, there was a change in the amount", correctionOff)}
           {radio("no", "No, there was no deposit", correctionOff)}
         </fieldset>
 

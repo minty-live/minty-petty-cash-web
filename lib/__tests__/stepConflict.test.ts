@@ -124,4 +124,19 @@ describe("the saved values each step shows", () => {
       { label: "Reason", value: "Change given twice" },
     ]);
   });
+
+  it("Cash Count: the till includes the Adjustment of a deposit corrected after submit", () => {
+    const saved = {
+      currency_code: "HKD",
+      bank_deposit: 500,
+      denominations: [{ id: "a", value: 1000, kind: "note", name: null, count: 1 }],
+      deposit_correction: 500,
+      safe_box_balance: 0,
+      discrepancy: { amount: 0, kind: "none", reason: "" },
+    } as unknown as CashCountPage;
+    expect(cashCountSavedRows(saved)[1]).toEqual({
+      label: "Cash Till",
+      value: `HKD${NBSP}1,500.00`,
+    });
+  });
 });

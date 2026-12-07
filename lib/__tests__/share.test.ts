@@ -185,6 +185,7 @@ describe("parseSharedReport", () => {
     expect(r?.lines).toEqual([{ item: "Food & Drink", amount: 78.5 }]);
     expect(r?.cash).toEqual({
       counted: 1000.5,
+      deposit_correction: null,
       safe_box: 160,
       difference: { amount: -11, kind: "short", reason: "Paid a courier" },
     });
@@ -211,9 +212,16 @@ describe("parseSharedReport", () => {
     body.cash = { counted: 5, safe_box: 1 };
     expect(parseSharedReport(body)?.cash).toEqual({
       counted: 5,
+      deposit_correction: null,
       safe_box: 1,
       difference: { amount: 0, kind: "none", reason: "" },
     });
+  });
+
+  it("keeps the Cash Count's Adjustment of a deposit corrected after submit (2026-12-07)", () => {
+    const body = full();
+    body.cash = { counted: 1500, deposit_correction: 500, safe_box: 0 };
+    expect(parseSharedReport(body)?.cash.deposit_correction).toBe(500);
   });
 
   it.each([

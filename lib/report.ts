@@ -55,8 +55,10 @@ export type DailyReport = {
     expenses: number;
     bank_deposit: number;
     expected: number;
-    /** Counted in the till. */
+    /** Counted in the till, the Adjustment included. */
     counted: number;
+    /** The Cash Count's Adjustment: the deposit corrected after submit; null when never changed. */
+    deposit_correction?: number | null;
     safe_box: number;
     difference: { amount: number; kind: DifferenceKind; reason: string };
     /** The safebox the day opened with (the report before's; 0 with none) - the Opening view's split. */

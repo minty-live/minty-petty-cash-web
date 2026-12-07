@@ -112,6 +112,7 @@ export type SharedReport = {
   lines: { item: string; amount: number }[];
   cash: {
     counted: number;
+    deposit_correction: number | null;
     safe_box: number;
     difference: { amount: number; kind: DifferenceKind; reason: string };
   };
@@ -188,6 +189,7 @@ export function parseSharedReport(body: unknown): SharedReport | null {
     lines,
     cash: {
       counted,
+      deposit_correction: num(body.cash.deposit_correction),
       safe_box: num(body.cash.safe_box) ?? 0,
       difference: { amount: num(diff.amount) ?? 0, kind, reason: str(diff.reason) ?? "" },
     },

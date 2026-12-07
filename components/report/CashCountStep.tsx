@@ -41,6 +41,7 @@ import {
 } from "@/lib/cash";
 import { pettyCashHome } from "@/lib/companyPages";
 import { parseMoney } from "@/lib/currencyInput";
+import { signedPlain } from "@/lib/ending";
 import { formatMoney } from "@/lib/money";
 import { datePill } from "@/lib/opening";
 import { changed } from "@/lib/sales";
@@ -151,6 +152,8 @@ function CashCountForm({
   const code = page.currency_code;
   const day = page.transaction_date;
   const expected = page.expected_cash;
+  // the Cash Count's Adjustment: a day reopened after its deposit was corrected (owner, 2026-12-07)
+  const adjustment = page.deposit_correction ?? null;
   const progress = page.draft ?? { current_section: null, completed_sections: [] };
 
   const [initial] = useState(() => ({
@@ -161,7 +164,7 @@ function CashCountForm({
   const [counts, setCounts] = useState<Counts>(initial.counts);
   // Flask fills "Actual Cash Balance" when the saved count is above zero, and after every Save
   const [tillShown, setTillShown] = useState(
-    () => tillTotal(page.denominations, initial.counts) > 0,
+    () => tillTotal(page.denominations, initial.counts, adjustment) > 0,
   );
   const [safe, setSafe] = useState(initial.safe);
   const [reason, setReason] = useState(initial.reason);
@@ -191,7 +194,7 @@ function CashCountForm({
   const safeField = useRef<HTMLInputElement>(null);
   const calculatorButton = useRef<HTMLButtonElement>(null);
 
-  const till = tillTotal(page.denominations, counts);
+  const till = tillTotal(page.denominations, counts, adjustment);
   const safeAmount = parseMoney(safe);
   const amount = difference(till, safeAmount, expected);
   const kind = differenceKind(amount);
@@ -209,7 +212,11 @@ function CashCountForm({
   /** After a change to the count or the safebox: a reason for a difference now gone is dropped (Flask's rule). */
   function settle(nextCounts: Counts, nextSafe: string) {
     const nextKind = differenceKind(
-      difference(tillTotal(page.denominations, nextCounts), parseMoney(nextSafe), expected),
+      difference(
+        tillTotal(page.denominations, nextCounts, adjustment),
+        parseMoney(nextSafe),
+        expected,
+      ),
     );
     if (out && nextKind === "none") {
       setReason("");
@@ -244,7 +251,7 @@ function CashCountForm({
       setCounts(nextCounts);
       setSafe(kept.safe);
       setReason(kept.reason);
-      if (tillTotal(page.denominations, nextCounts) > 0) setTillShown(true);
+      if (tillTotal(page.denominations, nextCounts, adjustment) > 0) setTillShown(true);
       setRefused(null);
       if (kept.calculator) {
         setCalculatorStart((start) => ({ n: start.n + 1, typed: kept.typed }));
@@ -338,6 +345,7 @@ function CashCountForm({
           key={calculatorStart.n}
           denominations={page.denominations}
           counts={counts}
+          adjustment={adjustment}
           initialTyped={calculatorStart.typed}
           onTyped={setTyped}
           code={code}
@@ -634,6 +642,40 @@ export function DiscrepancyAlert({
 }
 
 /**
+ * The Cash Count's Adjustment (owner, 2026-12-07) under the last denomination in both calculators:
+ * the deposit corrected after submit, signed - what stayed in the till (+) or left it for the bank
+ * (-) - and counted in Total Cash Till Balance. Only when the deposit was changed (null: nothing).
+ */
+export function AdjustmentRow({
+  adjustment,
+  code,
+}: {
+  adjustment: number | null;
+  code: string | null;
+}) {
+  if (adjustment === null) return null;
+  return (
+    <div className="mb-4 grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-x-3 sm:flex sm:gap-3">
+      <span
+        id="adjustment_label"
+        className="w-24 shrink-0 whitespace-nowrap text-base font-medium text-flask-gray-500"
+      >
+        Adjustment
+      </span>
+      <div className="flex min-w-0 items-center justify-between gap-2 rounded-flask-2xl border border-flask-gray-500 bg-flask-gray-300/20 px-3 py-3 sm:ml-auto sm:w-auto sm:min-w-40 sm:shrink-0">
+        <span className="font-medium text-flask-gray-500/60">{code}</span>
+        <output
+          aria-labelledby="adjustment_label"
+          className="whitespace-nowrap text-right text-flask-gray-700"
+        >
+          {signedPlain(adjustment)}
+        </output>
+      </div>
+    </div>
+  );
+}
+
+/**
  * Flask's "Use Calculator" (#calculatorModal): a row per denomination - its label, "X", the count
  * (whole numbers only) and the row's total - then "Total Cash Till Balance" and Save, which copies
  * the counts into the page. The X, a click outside and Escape close it without applying anything.
@@ -655,6 +697,7 @@ function CountInput({
 function CalculatorModal({
   denominations,
   counts,
+  adjustment,
   initialTyped,
   onTyped,
   code,
@@ -663,6 +706,8 @@ function CalculatorModal({
 }: {
   denominations: Denomination[];
   counts: Counts;
+  /** The Cash Count's Adjustment, counted in the till; null when the deposit was never changed. */
+  adjustment: number | null;
   /** The rows as a restored draft had them typed; else the saved counts. */
   initialTyped?: Typed | null;
   /** Each change to the rows, for the step's auto-saved draft. */
@@ -701,7 +746,7 @@ function CalculatorModal({
   const parsed: Counts = Object.fromEntries(
     denominations.map((d) => [d.id, parseCount(typed[d.id] ?? "")]),
   );
-  const total = tillTotal(denominations, parsed);
+  const total = tillTotal(denominations, parsed, adjustment);
 
   function apply() {
     const wrong = denominations.find((d) => countProblem(typed[d.id] ?? ""));
@@ -819,6 +864,8 @@ function CalculatorModal({
               </div>
             );
           })}
+
+          <AdjustmentRow adjustment={adjustment} code={code} />
 
           <div className="mb-4 flex items-center justify-between gap-3 rounded-flask-2xl">
             <span className="min-w-0 text-sm font-medium text-flask-gray-700">

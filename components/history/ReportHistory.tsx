@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState, type MouseEvent } from
 import { PhoneCard } from "@/components/flask/PhoneCard";
 import { useToast } from "@/components/flask/Toasts";
 import { RangeCalendar } from "@/components/history/RangeCalendar";
+import { UpdatedInfo } from "@/components/history/UpdatedInfo";
 import { useDeleteReport, useEditReport } from "@/components/report/ReportActions";
 import { usePublish, type PublishAsk } from "@/components/report/Publish";
 import { BADGE_TONE, LoadingOverlay } from "@/components/report/ReportChrome";
@@ -655,6 +656,10 @@ function HistoryEntry({
                 >
                   {badge}
                 </span>
+                {badge === "Updated" && row.changes ? (
+                  // what changed since the publish, and to publish again (owner, 2026-12-07)
+                  <UpdatedInfo changes={row.changes} ink={look.ink} />
+                ) : null}
                 {failedHistory ? (
                   // its 12px mark keeps the pill Flask's size; the tap area reaches 44px around it
                   <a

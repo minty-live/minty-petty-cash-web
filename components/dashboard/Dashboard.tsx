@@ -253,13 +253,10 @@ function DashboardBody({
     void correct("no", 0);
   }
 
+  /** Any amount goes to the API: a larger deposit is allowed up to the day's cash on hand (owner,
+   * 2026-12-07), and the API says when it is too much. */
   function proceedAmount(amount: number) {
     if (!confirming) return;
-    if (amount > confirming.deposit) {
-      setConfirming(null);
-      toast("The deposit can't be higher than the previous one.", "warning");
-      return;
-    }
     void correct("change", amount);
   }
 

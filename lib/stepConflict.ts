@@ -91,7 +91,10 @@ export function cashCountSavedRows(saved: CashCountPage): SavedRow[] {
   const counts = Object.fromEntries(saved.denominations.map((d) => [d.id, d.count]));
   const rows: SavedRow[] = [
     { label: "Bank Deposit", value: formatMoney(saved.bank_deposit, code) },
-    { label: "Cash Till", value: formatMoney(tillTotal(saved.denominations, counts), code) },
+    {
+      label: "Cash Till",
+      value: formatMoney(tillTotal(saved.denominations, counts, saved.deposit_correction), code),
+    },
     { label: "Safebox", value: formatMoney(saved.safe_box_balance, code) },
   ];
   const { kind, amount, reason } = saved.discrepancy;

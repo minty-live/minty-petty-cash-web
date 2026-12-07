@@ -944,3 +944,51 @@ test("the page reloads with no console error", async ({ page }) => {
   await expect(entries(page)).toHaveCount(3);
   expect(errors).toEqual([]);
 });
+
+test("an Updated row's (i) says what changed since the publish, on a tap and on a hover (2026-12-07)", async ({
+  page,
+}) => {
+  const updated = row({
+    id: PUBLISHED,
+    transaction_date: "2026-10-11",
+    status_label: "Updated",
+    status_tone: "warning",
+    published_at: "2026-10-11T16:30:00+00:00",
+    was_published: true,
+    updated_after_publish: true,
+    changes: {
+      items: [
+        {
+          text: "Bank Deposit HKD 300.00 → HKD 250.00 (Adjustment +50.00)",
+          by: "Tess",
+          at: "2026-10-12T09:15:00+08:00",
+        },
+      ],
+      more: 0,
+    },
+  });
+  await open(page, { list: () => listAnswer({ reports: [row(), updated] }) });
+
+  await expect(
+    entry(page, LATEST).getByRole("button", { name: "What changed since publishing" }),
+  ).toHaveCount(0);
+  const info = entry(page, PUBLISHED).getByRole("button", {
+    name: "What changed since publishing",
+  });
+  await info.click();
+  await expect(info).toHaveAttribute("aria-expanded", "true");
+  const bubble = entry(page, PUBLISHED).locator(`#${await info.getAttribute("aria-controls")}`);
+  await expect(bubble).toContainText("Changed since it was published to Xero");
+  await expect(bubble).toContainText("Bank Deposit HKD 300.00 → HKD 250.00 (Adjustment +50.00)");
+  await expect(bubble).toContainText("Tess, 12 Oct 2026 09:15");
+  await expect(bubble).toContainText("Publish it again so Xero matches.");
+  // the bubble stays inside the window, a phone's included
+  const box = await bubble.boundingBox();
+  const width = page.viewportSize()!.width;
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+  await expectNoHorizontalScroll(page);
+
+  await page.keyboard.press("Escape");
+  await expect(info).toHaveAttribute("aria-expanded", "false");
+});

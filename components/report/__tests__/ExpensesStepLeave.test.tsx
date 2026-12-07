@@ -1,12 +1,10 @@
-// The Expenses step's Save & Next / Save & Exit with an expense card open (plan item 3, 2026-11-20):
-// nothing typed is lost. An open card holding input asks first - "You have an expense you haven't
-// added yet." - Add it and continue runs the card's own Add (or Save, editing a line) and, once
-// that line is saved, the step saves as usual; a refusal (missing fields, DUP1's 409) keeps the
-// card and saves nothing. Leave it out drops the card and its auto-saved draft, then saves.
-// Escape (or the backdrop) goes back: nothing saved, the card as typed. No card, or an untouched
-// one, never asks.
+// The Expenses step's Save & Next / Save & Exit (2026-12-07, the owner: "when add expense is clicked
+// save should be hidden so there won't be many buttons on screen"): while Add New Expense or Edit
+// Expense is open, the card's own Cancel and Add (Save) are the only buttons; Save & Next and Save &
+// Exit come back once the card closes. This replaces plan item 3's question ("You have an expense
+// you haven't added yet.", 2026-11-20), which those buttons asked with a card open.
 
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -36,19 +34,17 @@ vi.mock("@/lib/auth", async (original) => ({
   getAuth: () => ({ token: auth.token, entityId: ENTITY, entityName: "DB Test Co" }),
 }));
 
-import { draftKey, resetDraftsForTests, setDraftFileStoreForTests } from "@minty/shared/drafts";
+import { resetDraftsForTests, setDraftFileStoreForTests } from "@minty/shared/drafts";
 
 import { ToastProvider } from "@/components/flask/Toasts";
 import { ExpensesStep } from "@/components/report/ExpensesStep";
-import { ApiError, pettyCashFetch } from "@/lib/apiClient";
+import { pettyCashFetch } from "@/lib/apiClient";
 import { pettyCashHome } from "@/lib/companyPages";
 import type { ExpenseLine, ExpensesPage } from "@/lib/expenses";
 import { stepHref } from "@/lib/wizardPages";
 
 const fetchMock = vi.mocked(pettyCashFetch);
 const DAY = "2026-11-16";
-const SCOPE = { userId: "u-ann", entityId: ENTITY };
-const QUESTION = "You have an expense you haven't added yet.";
 const SUPPLIER = { id: "s-well", name: "Wellcome" };
 const ACCOUNT = { id: "a-429", code: "429", name: "General Expenses" };
 const LINE: ExpenseLine = {
@@ -60,10 +56,6 @@ const LINE: ExpenseLine = {
   account: ACCOUNT,
   receipts: [{ id: "r1", name: "milk.png", mime_type: "image/png" }],
 };
-const DUPLICATE = new ApiError(409, "This looks like a line you already added.", {
-  error: "This looks like a line you already added.",
-  duplicates: [{ id: "e2", description: "Copy paper", amount: "12.00", supplier: "Wellcome" }],
-});
 
 const expenses = (over: Partial<ExpensesPage> = {}): ExpensesPage => ({
   transaction_date: DAY,
@@ -115,12 +107,12 @@ function expensesApi(page: ExpensesPage, ...lineSaves: unknown[]) {
 const stepSaves = () => calls.filter((c) => c.path === "/reports/expenses" && c.method === "PUT");
 const lineSends = () =>
   calls.filter((c) => c.path === "/reports/expenses/lines" || c.path.startsWith("/expense-lines/"));
-const kept = (record: string) => window.localStorage.getItem(draftKey(SCOPE, "pc.expense", record));
 
 let user: ReturnType<typeof userEvent.setup>;
 const amount = () => screen.getByRole("textbox", { name: /Expense Amount/ });
 const png = () => new File(["png"], "taxi.png", { type: "image/png" });
-const question = () => screen.queryByRole("dialog", { name: QUESTION });
+const saveNext = () => screen.queryByRole("button", { name: "Save & Next" });
+const saveExit = () => screen.queryByRole("button", { name: "Save & Exit" });
 
 async function openCard() {
   await user.click(await screen.findByRole("button", { name: /Add New Expense/ }));
@@ -178,129 +170,56 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("no question", () => {
-  it("no card open: Save & Next saves the step at once", async () => {
+describe("no card open", () => {
+  it("Save & Next saves the step at once", async () => {
     expensesApi(expenses({ lines: [LINE], total: 12 }));
     renderStep();
     await user.click(await screen.findByRole("button", { name: "Save & Next" }));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith(DEPOSIT));
-    expect(question()).toBeNull();
     expect(stepSaves()).toHaveLength(1);
     expect(stepSaves()[0].body).toEqual({ transaction_date: DAY, action: "next", edit_version: 5 });
   });
 
-  it("a card open with nothing typed: Save & Exit saves at once", async () => {
+  it("Save & Exit saves the step and goes home", async () => {
     expensesApi(expenses());
     renderStep();
-    await openCard();
-    await user.click(screen.getByRole("button", { name: "Save & Exit" }));
+    await user.click(await screen.findByRole("button", { name: "Save & Exit" }));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith(HOME));
-    expect(question()).toBeNull();
     expect(stepSaves()).toHaveLength(1);
   });
 });
 
-describe("an open card holding input", () => {
-  it("asks first; Escape goes back - nothing saved, the card as typed", async () => {
+describe("a card open: only its own buttons (owner, 2026-12-07)", () => {
+  it("Add New Expense hides Save & Next and Save & Exit; Cancel brings them back", async () => {
     expensesApi(expenses());
     renderStep();
     await openCard();
-    await user.type(amount(), "12");
-    await user.click(screen.getByRole("button", { name: "Save & Next" }));
-    const dialog = await screen.findByRole("dialog", { name: QUESTION });
-    expect(dialog).toHaveTextContent("Add it and continue");
-    expect(dialog).toHaveTextContent("Leave it out");
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(question()).toBeNull());
+    expect(saveNext()).toBeNull();
+    expect(saveExit()).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(saveNext()).toBeInTheDocument();
+    expect(saveExit()).toBeInTheDocument();
     expect(stepSaves()).toHaveLength(0);
-    expect(lineSends()).toHaveLength(0);
-    expect(router.push).not.toHaveBeenCalled();
-    expect(amount()).toHaveValue("12.00");
   });
 
-  it("Add it and continue adds the line, then saves the step with its action", async () => {
+  it("they come back once the line is added", async () => {
     expensesApi(expenses(), { line: { ...LINE, id: "new" }, total: 12 });
     renderStep();
     await fillNewLine();
-    await user.click(screen.getByRole("button", { name: "Save & Next" }));
-    await user.click(await screen.findByRole("button", { name: "Add it and continue" }));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith(DEPOSIT));
+    expect(saveNext()).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(saveNext()).toBeInTheDocument());
+    expect(saveExit()).toBeInTheDocument();
     expect(lineSends()).toHaveLength(1);
-    expect(lineSends()[0].method).toBe("POST");
-    // the line first, then the step
-    expect(calls.map((c) => `${c.method} ${c.path}`).slice(-2)).toEqual([
-      "POST /reports/expenses/lines",
-      "PUT /reports/expenses",
-    ]);
-    expect(stepSaves()[0].body).toMatchObject({ action: "next" });
-    expect(kept(`new:${DAY}`)).toBeNull();
-  });
-
-  it("Add it and continue on Edit Expense saves the line's change, then the step (Save & Exit)", async () => {
-    expensesApi(expenses({ lines: [LINE], total: 12 }), {
-      line: { ...LINE, amount: 15 },
-      total: 15,
-    });
-    renderStep();
-    await user.click(await screen.findByRole("button", { name: "Edit expense" }));
-    await user.clear(amount());
-    await user.type(amount(), "15");
-    await user.click(screen.getByRole("button", { name: "Save & Exit" }));
-    await user.click(await screen.findByRole("button", { name: "Add it and continue" }));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith(HOME));
-    expect(lineSends().map((c) => `${c.method} ${c.path}`)).toEqual(["PATCH /expense-lines/l1"]);
-    expect(stepSaves()[0].body).toMatchObject({ action: "exit" });
-  });
-
-  it("Add it and continue with fields missing stays on the card with its messages; the step is not saved", async () => {
-    expensesApi(expenses());
-    renderStep();
-    await openCard();
-    await user.type(amount(), "12");
-    await user.click(screen.getByRole("button", { name: "Save & Next" }));
-    await user.click(await screen.findByRole("button", { name: "Add it and continue" }));
-    expect(await screen.findByText("Please fill out the Required Fields")).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: /Suppliers/ })).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
-    expect(question()).toBeNull();
-    expect(amount()).toHaveValue("12.00");
-    expect(lineSends()).toHaveLength(0);
     expect(stepSaves()).toHaveLength(0);
-    expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("Add it and continue meeting DUP1's 409 shows the duplicate question; the step is not saved", async () => {
-    expensesApi(expenses(), DUPLICATE, { line: { ...LINE, id: "new" }, total: 12 });
+  it("Edit Expense hides them too", async () => {
+    expensesApi(expenses({ lines: [LINE], total: 12 }));
     renderStep();
-    await fillNewLine();
-    await user.click(screen.getByRole("button", { name: "Save & Next" }));
-    await user.click(await screen.findByRole("button", { name: "Add it and continue" }));
-    expect(await screen.findByRole("dialog", { name: "Save it anyway?" })).toBeInTheDocument();
-    expect(stepSaves()).toHaveLength(0);
-    // Save anyway adds the line and stays on the step; the person saves it themselves
-    await user.click(screen.getByRole("button", { name: "Save anyway" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("textbox", { name: /Expense Amount/ })).toBeNull(),
-    );
-    expect(stepSaves()).toHaveLength(0);
-    expect(router.push).not.toHaveBeenCalled();
-  });
-
-  it("Leave it out drops the card and its draft, then saves the step", async () => {
-    expensesApi(expenses());
-    renderStep();
-    await fillNewLine();
-    await act(() => vi.advanceTimersByTime(2000));
-    expect(kept(`new:${DAY}`)).not.toBeNull();
-    await user.click(screen.getByRole("button", { name: "Save & Exit" }));
-    await user.click(await screen.findByRole("button", { name: "Leave it out" }));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith(HOME));
-    expect(lineSends()).toHaveLength(0);
-    expect(stepSaves()).toHaveLength(1);
-    expect(stepSaves()[0].body).toMatchObject({ action: "exit" });
-    expect(screen.queryByRole("textbox", { name: /Expense Amount/ })).toBeNull();
-    expect(kept(`new:${DAY}`)).toBeNull();
+    await user.click(await screen.findByRole("button", { name: /Edit/ }));
+    expect(screen.getByRole("textbox", { name: /Expense Amount/ })).toBeInTheDocument();
+    expect(saveNext()).toBeNull();
+    expect(saveExit()).toBeNull();
   });
 });

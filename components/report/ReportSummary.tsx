@@ -16,6 +16,7 @@ import {
   plain,
   plainOrDash,
   salesSplit,
+  signedPlain,
   versusYesterday,
   type CloseLine,
   type ClosePage,
@@ -78,7 +79,7 @@ export function ReportSummary({
   /** The 30 days up to the day, the day last; null leaves the card out (a shared report's read without it). */
   history: ClosePage["sales"]["history"] | null;
   lines: Pick<CloseLine, "item" | "amount">[];
-  cash: Pick<ClosePage["cash"], "counted" | "safe_box" | "difference">;
+  cash: Pick<ClosePage["cash"], "counted" | "deposit_correction" | "safe_box" | "difference">;
   /** A submitted report's Edit Details: the reason's editor, drawn in the box in place of the reason. */
   reasonEditor?: ReactNode;
 }) {
@@ -92,7 +93,11 @@ export function ReportSummary({
       <TotalSales sales={sales} yesterday={yesterday} />
       {history ? <SalesHistory history={history} /> : null}
       <TotalExpenses lines={lines} />
-      <CashBalance till={cash.counted} safeBox={cash.safe_box} />
+      <CashBalance
+        till={cash.counted}
+        adjustment={cash.deposit_correction ?? null}
+        safeBox={cash.safe_box}
+      />
       <DifferenceBox difference={cash.difference} code={code} reasonEditor={reasonEditor} />
     </>
   );
@@ -573,8 +578,21 @@ function TotalExpenses({ lines }: { lines: Pick<CloseLine, "item" | "amount">[] 
   );
 }
 
-/** Flask's Cash Balance: what was counted (till + safebox); Show more splits it. */
-function CashBalance({ till, safeBox }: { till: number; safeBox: number }) {
+/**
+ * Flask's Cash Balance: what was counted (till + safebox); Show more splits it. `till` includes the
+ * Cash Count's Adjustment (a deposit corrected after submit; owner, 2026-12-07): when the deposit
+ * was changed, Show more lists the counted notes, the Adjustment and the safebox, adding up.
+ */
+function CashBalance({
+  till,
+  adjustment,
+  safeBox,
+}: {
+  till: number;
+  /** null: the deposit was never changed, so no Adjustment row. */
+  adjustment: number | null;
+  safeBox: number;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <div className={CARD}>
@@ -589,7 +607,8 @@ function CashBalance({ till, safeBox }: { till: number; safeBox: number }) {
       <div hidden={!open}>
         <div className="mb-4 mt-4 border-t border-flask-gray-100" />
         <div id="cash_breakdown">
-          <Row label="Cash Till Balance" value={plainOrDash(till)} />
+          <Row label="Cash Till Balance" value={plainOrDash(cents(till - (adjustment ?? 0)))} />
+          {adjustment === null ? null : <Row label="Adjustment" value={signedPlain(adjustment)} />}
           <Row label="Safebox" value={plainOrDash(safeBox)} />
         </div>
       </div>
