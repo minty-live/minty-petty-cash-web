@@ -64,6 +64,16 @@ beforeEach(() => {
   sessionStorage.clear();
 });
 
+describe("the page's frame", () => {
+  it("is a white page with no grey card behind the column (the owner, 2026-12-08)", async () => {
+    const button = await show(outcome({}));
+    const page = button.closest(".min-h-screen.bg-surface-page");
+    expect(page).not.toBeNull();
+    expect(page?.querySelector(".flask-main-container")).not.toBeNull();
+    expect(document.querySelector(".bg-flask-gray-50, .shadow-flask-xl")).toBeNull();
+  });
+});
+
 describe("Continue to next day report", () => {
   it("says today's report has no next day yet, and stays", async () => {
     const button = await show(outcome({ transaction_date: "2026-11-03", is_today: true }));

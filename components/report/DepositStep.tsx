@@ -33,6 +33,7 @@ import { changed } from "@/lib/sales";
 import { alreadySavedOf, depositSavedRows } from "@/lib/stepConflict";
 import { useAuth } from "@/lib/useAuth";
 import { stepHref, WIZARD_BACK_SKIP, type WizardStep } from "@/lib/wizardPages";
+import { CARD } from "@/components/flask/card";
 
 const UNREACHABLE = "We couldn't reach Petty Cash. Check your connection, then reload the page.";
 const SAVE_FAILED = "I couldn't save that. Mind trying again?";
@@ -271,7 +272,7 @@ function DepositForm({
           void save("next");
         }}
       >
-        <div className="mb-6 rounded-flask-lg bg-flask-white p-6 shadow-flask-sm">
+        <div className={CARD}>
           <StepImage
             src="/img/deposit.webp"
             alt="Deposit"

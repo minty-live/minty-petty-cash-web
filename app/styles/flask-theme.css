@@ -205,8 +205,8 @@
   --shadow-flask-lift: 0 4px 12px rgb(0 0 0 / 0.15);
 }
 
-/* The phone card's width (Flask's .main-container media queries): full width on a phone, then
-   640, 768 and 1024 px, centred. */
+/* The page column's width (Flask's .main-container media queries): full width on a phone, then
+   640, 768 and 1024 px, centred. Nothing is drawn behind it since 2026-12-08 (a white page). */
 .flask-main-container {
   width: 100%;
 }

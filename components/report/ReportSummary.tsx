@@ -25,6 +25,7 @@ import {
 } from "@/lib/ending";
 import { formatMoney, NO_CURRENCY_NOTE } from "@/lib/money";
 import { flaskLabel, sections } from "@/lib/sales";
+import { CARD } from "@/components/flask/card";
 
 /** Flask's slice colours, in its order, as whole class names (Tailwind reads them from here). */
 const PIE_FILL = [
@@ -50,7 +51,6 @@ const pieFill = (s: Slice, i: number) =>
 const pieDot = (s: Slice, i: number) =>
   s.other ? "bg-flask-pie-other" : PIE_DOT[i % PIE_DOT.length];
 
-const CARD = "mb-6 rounded-flask-lg bg-flask-white p-6 shadow-flask-sm";
 const CARD_TITLE = "text-sm font-semibold text-flask-gray-900 sm:text-lg";
 /** A breakdown row's label and figure (Flask's `text-[12px] sm:text-lg font-base text-gray-400`). */
 const ROW_TEXT = "text-[12px] text-flask-gray-400 sm:text-lg";

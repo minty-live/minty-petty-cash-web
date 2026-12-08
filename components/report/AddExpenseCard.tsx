@@ -99,6 +99,7 @@ import {
   type PhotoFinding,
   type ReaderStatus,
 } from "@minty/shared/reader";
+import { CARD } from "@/components/flask/card";
 
 const FIELD =
   "w-full rounded-flask-2xl border bg-flask-white py-3 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-flask-focus cursor-pointer";
@@ -647,13 +648,7 @@ export function AddExpenseCard(props: AddExpenseProps) {
   };
 
   return (
-    <form
-      ref={card}
-      noValidate
-      onSubmit={add}
-      className="mb-6 rounded-flask-lg bg-flask-white p-6 shadow-flask-sm"
-      aria-labelledby="addExpenseTitle"
-    >
+    <form ref={card} noValidate onSubmit={add} className={CARD} aria-labelledby="addExpenseTitle">
       <h2 id="addExpenseTitle" className="mb-6 text-xl font-bold text-flask-gray-900">
         {editing ? "Edit Expense" : "Add New Expense"}
       </h2>

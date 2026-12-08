@@ -30,17 +30,17 @@ import { stepHref } from "@/lib/wizardPages";
 const UNREACHABLE = "We couldn't reach Petty Cash. Check your connection, then reload the page.";
 
 /**
- * Flask's Submitted page frame (`report/submitted.html`): the phone card with no header, its content
- * centred. The content sits in an auto-margined box so that, when it is taller than the screen
+ * Flask's Submitted page frame (`report/submitted.html`): a white page with no header (the grey phone
+ * card dropped 2026-12-08), its content centred. The content sits in an auto-margined box so that, when it is taller than the screen
  * (a short phone, text at 200%), it scrolls from its top instead of being cut off above it.
  */
 function Frame({ children, overlays }: { children: ReactNode; overlays?: ReactNode }) {
   return (
-    // PhoneCard's page (2026-11-27): white, the column in Flask's grey card, and one scroll - the
-    // document's, so the scroll bar is at the window's edge. No header bar: Flask's submitted
+    // PhoneCard's page (the owner, 2026-12-08): white, nothing behind the column, and one scroll -
+    // the document's, so the scroll bar is at the window's edge. No header bar: Flask's submitted
     // page has none.
-    <div className="min-h-screen bg-flask-white">
-      <div className="flask-main-container relative flex min-h-screen w-full flex-col bg-flask-gray-50 shadow-flask-xl">
+    <div className="min-h-screen bg-surface-page">
+      <div className="flask-main-container relative flex min-h-screen w-full flex-col">
         <div className="flex flex-1 flex-col px-4 text-center">
           <div className="my-auto flex flex-col items-center py-4">{children}</div>
         </div>

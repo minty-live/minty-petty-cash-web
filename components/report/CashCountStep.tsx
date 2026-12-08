@@ -48,6 +48,7 @@ import { changed } from "@/lib/sales";
 import { alreadySavedOf, cashCountSavedRows } from "@/lib/stepConflict";
 import { useAuth } from "@/lib/useAuth";
 import { stepHref, WIZARD_BACK_SKIP, type WizardStep } from "@/lib/wizardPages";
+import { CARD } from "@/components/flask/card";
 
 const UNREACHABLE = "We couldn't reach Petty Cash. Check your connection, then reload the page.";
 const SAVE_FAILED = "I couldn't save that. Mind trying again?";
@@ -435,7 +436,7 @@ function CashCountForm({
           void save("next");
         }}
       >
-        <div className="mb-6 rounded-flask-lg bg-flask-white p-6 shadow-flask-sm">
+        <div className={CARD}>
           <div>
             <StepImage
               src="/img/cash_reg.webp"
@@ -533,7 +534,7 @@ function CashCountForm({
           </div>
         </div>
 
-        <div className="mb-6 rounded-flask-lg bg-flask-white p-6 shadow-flask-sm">
+        <div className={CARD}>
           <div className="mb-2 flex items-center gap-3">
             <h3 className="mb-2 text-sm font-semibold text-flask-gray-700">
               Discrepancy Details

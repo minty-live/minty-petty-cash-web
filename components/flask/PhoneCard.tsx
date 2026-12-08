@@ -19,11 +19,12 @@ import { sidebarHost } from "@/components/ui/sidebarHost";
  *   `NavMenu`, classic look).
  * - **The band under it**, held at the top with it: a report's day and status badge, the step's
  *   stepper (`stepper`) or report history's date filter (`toolbar`, drawn as given).
- * - **The page**: white, with the content in Flask's grey phone card - full width on a phone,
- *   640 / 768 / 1024 px centred above (`.flask-main-container`), the screen's height, shadowed
- *   (the user, 2026-11-27: "keep the body a white background while the main column is wrapped in
- *   the card"). The card is a fixed backdrop, so it stays whole as the page scrolls past it; one
- *   scroll, the document's, so the scroll bar is at the window's edge. `overlays`
+ * - **The page**: white (`surface-page`), the content in the column - full width on a phone,
+ *   640 / 768 / 1024 px centred above (`.flask-main-container`) - with nothing behind it, as
+ *   minty-web and Payment Request web (the owner, 2026-12-08: "remove the gray card bg and switch
+ *   to white"; it replaced 2026-11-27's grey phone card). Cards carry a hairline and a light
+ *   shadow to stand off the white. The band is opaque with a hairline under it, so the page never
+ *   shows through it. One scroll, the document's, so the scroll bar is at the window's edge. `overlays`
  *   (Flask's modals, `absolute inset-0`) sit in a frame the column's width and the screen's
  *   height. `flush`: the content pads itself (report history).
  *
@@ -98,13 +99,7 @@ export function PhoneCard({
   }, []);
   const day = datePill || badge;
   return (
-    <div className="relative flex min-h-screen min-w-0 flex-col bg-flask-white">
-      {/* The card behind the column: the screen's height wherever the page is scrolled. */}
-      <div
-        aria-hidden
-        data-phone-card
-        className="flask-main-container pointer-events-none fixed inset-x-0 inset-y-0 z-0 mx-auto bg-flask-gray-50 shadow-flask-xl"
-      />
+    <div className="relative flex min-h-screen min-w-0 flex-col bg-surface-page">
       <div ref={top} data-phone-card-top className="sticky top-0 z-20 flex-shrink-0">
         <header className="border-b border-border-default bg-flask-white pt-[env(safe-area-inset-top,0px)]">
           <div className="mx-auto flex h-16 w-full max-w-[1920px] items-center justify-between gap-2 px-4 sm:h-18 sm:gap-3 sm:px-6">
@@ -136,7 +131,7 @@ export function PhoneCard({
         </header>
         {day || stepper || toolbar ? (
           <div data-phone-card-band>
-            <div className="flask-main-container bg-flask-gray-50">
+            <div className="flask-main-container border-b border-border-subtle bg-surface-page">
               {day ? (
                 <div className="flex flex-wrap items-center gap-2 px-4 pt-3 sm:px-6">
                   {datePill ? (

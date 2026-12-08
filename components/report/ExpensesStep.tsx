@@ -32,6 +32,7 @@ import { datePill } from "@/lib/opening";
 import { alreadySavedOf, expensesSavedRows } from "@/lib/stepConflict";
 import { useAuth } from "@/lib/useAuth";
 import { stepHref, WIZARD_BACK_SKIP } from "@/lib/wizardPages";
+import { CARD } from "@/components/flask/card";
 
 const UNREACHABLE = "We couldn't reach Petty Cash. Check your connection, then reload the page.";
 const UNSAVED = "You have an unsaved expense. Please save before navigating.";
@@ -309,7 +310,7 @@ function ExpensesForm({
       </div>
 
       <div>
-        <div className="mb-6 rounded-flask-lg bg-flask-white p-6 shadow-flask-sm">
+        <div className={CARD}>
           <div>
             {/* block, not flex: Flask's rows overlap by their -12px margins, which only collapse in block flow */}
             <div>

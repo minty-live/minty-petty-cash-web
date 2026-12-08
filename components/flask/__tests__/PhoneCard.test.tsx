@@ -24,13 +24,11 @@ describe("PhoneCard", () => {
     const content = container.querySelector("[data-phone-card-content]");
     expect(content).toHaveTextContent("content");
     expect(content).toHaveClass("flask-main-container");
-    // a white page, the column in Flask's grey card (the user, 2026-11-27)
-    expect(container.firstElementChild).toHaveClass("bg-flask-white");
-    expect(container.querySelector("[data-phone-card]")).toHaveClass(
-      "flask-main-container",
-      "bg-flask-gray-50",
-      "shadow-flask-xl",
-    );
+    // a white page with no grey card behind the column, as minty-web and Payment Request web
+    // (the owner, 2026-12-08; replaces 2026-11-27's grey card)
+    expect(container.firstElementChild).toHaveClass("bg-surface-page");
+    expect(container.querySelector("[data-phone-card]")).toBeNull();
+    expect(container.querySelector(".bg-flask-gray-50, .shadow-flask-xl")).toBeNull();
   });
 
   it("is the other apps' header: Back, the page's name, the company, across the window", () => {
@@ -75,6 +73,12 @@ describe("PhoneCard", () => {
       </PhoneCard>,
     );
     const band = container.querySelector("[data-phone-card-band]") as HTMLElement;
+    // held at the top over the scrolling page: opaque, with a hairline under it (2026-12-08)
+    expect(band.querySelector(".flask-main-container")).toHaveClass(
+      "bg-surface-page",
+      "border-b",
+      "border-border-subtle",
+    );
     expect(within(band).getByText("13 OCT")).toBeVisible();
     expect(within(band).getByText("Draft")).toBeVisible();
     expect(within(screen.getByRole("banner")).queryByText("13 OCT")).toBeNull();

@@ -24,6 +24,7 @@ import {
   type DailyReport,
   type ReportLine,
 } from "@/lib/report";
+import { CARD } from "@/components/flask/card";
 
 /**
  * A submitted report's Edit Details - Flask's ORIGINAL constrained "report_edit" mode (Minty
@@ -47,7 +48,6 @@ const NOTHING_CHANGED = "Nothing has changed yet. Change a detail to save it.";
 /** Flask's small "Save changes" (`text-sm px-4 py-2 rounded-lg`), 44px tall on a phone. */
 const SAVE_SMALL =
   "min-h-[44px] rounded-flask-lg bg-flask-teal px-4 py-2 text-sm font-medium text-flask-on-primary transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed disabled:opacity-70 sm:min-h-0";
-const CARD = "mb-6 rounded-flask-lg bg-flask-white p-6 shadow-flask-sm";
 const CARD_TITLE = "text-sm font-semibold text-flask-gray-900 sm:text-lg";
 /** The line editor's fields, as Flask's (`px-3 py-2 border rounded-lg text-sm`). */
 const EDIT_FIELD =

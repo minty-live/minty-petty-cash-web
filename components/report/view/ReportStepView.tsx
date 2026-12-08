@@ -48,6 +48,7 @@ import { flaskLabel, sections } from "@/lib/sales";
 import { useAuth } from "@/lib/useAuth";
 import { useEditDetailsMode } from "@/lib/useEditDetailsMode";
 import { stepHref } from "@/lib/wizardPages";
+import { CARD } from "@/components/flask/card";
 
 const UNREACHABLE = "We couldn't reach Petty Cash. Check your connection, then reload the page.";
 
@@ -326,8 +327,6 @@ function Title({ children }: { children: ReactNode }) {
     </div>
   );
 }
-
-const CARD = "mb-6 rounded-flask-lg bg-flask-white p-6 shadow-flask-sm";
 
 /** A step's money field, locked: the currency code inside on the left, the saved amount. */
 function LockedMoney({

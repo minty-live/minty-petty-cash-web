@@ -311,7 +311,7 @@ function HistoryBody({
 
   // Flask's sticky filter (z-40 there); under this app's overlays here, which sit at z-30
   const toolbar = (
-    <div className="relative z-20 flex-shrink-0 bg-flask-gray-50 px-6 py-2">
+    <div className="relative z-20 flex-shrink-0 bg-surface-page px-6 py-2">
       <div className="mb-6">
         <div className="relative -mx-6 mb-4 px-6">
           <div className="flex items-end gap-2">
@@ -465,7 +465,7 @@ function HistoryBody({
       overlays={overlays}
       flush
     >
-      <div className="space-y-4 bg-flask-gray-50 p-6 pt-8">
+      <div className="space-y-4 p-6 pt-8">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-semibold text-flask-gray-900">Report Results</h2>
         </div>
@@ -480,7 +480,10 @@ function HistoryBody({
           </p>
         ) : null}
         {load.kind === "failed" ? (
-          <div className="rounded-flask-2xl bg-flask-white p-4" role="alert">
+          <div
+            className="rounded-flask-2xl border border-border-subtle bg-flask-white p-4 shadow-flask-sm"
+            role="alert"
+          >
             <p className="text-sm text-flask-gray-700">{load.message}</p>
             <button
               type="button"
@@ -613,7 +616,10 @@ function HistoryEntry({
   };
 
   return (
-    <div className="rounded-flask-2xl bg-flask-white p-4" data-report-id={row.id}>
+    <div
+      className="rounded-flask-2xl border border-border-subtle bg-flask-white p-4 shadow-flask-sm"
+      data-report-id={row.id}
+    >
       <div className="flex items-start justify-between">
         <div className="flex-1">
           <div className="flex items-center justify-between gap-0.5 min-[414px]:gap-1 min-[640px]:gap-2">

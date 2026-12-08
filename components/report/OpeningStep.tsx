@@ -28,6 +28,7 @@ import { datePill, type OpeningPage } from "@/lib/opening";
 import { alreadySavedOf, openingSavedRows, reportStartedOf } from "@/lib/stepConflict";
 import { useAuth } from "@/lib/useAuth";
 import { stepHref, WIZARD_BACK_SKIP } from "@/lib/wizardPages";
+import { CARD } from "@/components/flask/card";
 
 const UNREACHABLE = "We couldn't reach Petty Cash. Check your connection, then reload the page.";
 
@@ -262,7 +263,7 @@ function OpeningForm({
           void save("next");
         }}
       >
-        <div className="mb-6 rounded-flask-lg bg-flask-white p-6 shadow-flask-sm">
+        <div className={CARD}>
           <div className="mb-2">
             <div
               className="relative mx-auto mb-10 block w-[240px]"

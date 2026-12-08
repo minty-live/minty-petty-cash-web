@@ -133,7 +133,7 @@ export function PublishHistory({ reportId }: { reportId: string }) {
       ref={section}
       id={HISTORY_ANCHOR}
       aria-labelledby={`${panelId}-title`}
-      className="mt-6 scroll-mt-4 rounded-flask-2xl bg-flask-white"
+      className="mt-6 scroll-mt-4 rounded-flask-2xl border border-border-subtle bg-flask-white shadow-flask-sm"
     >
       <h2 id={`${panelId}-title`} className="text-base font-semibold text-flask-header">
         <button

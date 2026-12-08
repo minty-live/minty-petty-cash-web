@@ -502,7 +502,7 @@ function DashboardBody({
           </span>
         </div>
         <div className="mb-8 grid grid-cols-2 gap-4">
-          <div className="cursor-pointer rounded-flask-lg bg-flask-white p-4 shadow-flask-sm transition-shadow hover:shadow-flask-md">
+          <div className="cursor-pointer rounded-flask-lg border border-border-subtle bg-flask-white p-4 shadow-flask-sm transition-shadow hover:shadow-flask-md">
             <div className="flex items-start gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-flask-purple-bg">
                 <svg width="21" height="28" viewBox="0 0 15 22" fill="none" aria-hidden="true">
@@ -520,7 +520,7 @@ function DashboardBody({
               </a>
             </div>
           </div>
-          <div className="cursor-pointer rounded-flask-lg bg-flask-white p-4 shadow-flask-sm transition-shadow hover:shadow-flask-md">
+          <div className="cursor-pointer rounded-flask-lg border border-border-subtle bg-flask-white p-4 shadow-flask-sm transition-shadow hover:shadow-flask-md">
             <div className="flex items-start gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-flask-orange-bg">
                 <svg width="24" height="30" viewBox="0 0 16 22" fill="none" aria-hidden="true">
