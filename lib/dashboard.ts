@@ -10,7 +10,7 @@
  * skipped them after a calendar click).
  */
 
-import { addDays } from "@/lib/dates";
+import { addDays, monthGrid } from "@/lib/dates";
 import type { WizardStep } from "@/lib/wizardPages";
 
 export type PublishedDay = {
@@ -137,6 +137,26 @@ export function isToday(home: Home, day: string): boolean {
  */
 export function selectedDay(home: Home, selected: string | null): string | null {
   return selected ?? (home.draft ? home.draft_date : null);
+}
+
+/**
+ * The calendar header's pills (the user, 2026-12-08): how many of the shown month's own days are
+ * submitted and how many are missing, by the same rules the grid draws them (`dayState`).
+ */
+export function monthCounts(
+  home: Home,
+  year: number,
+  month: number,
+): { submitted: number; missing: number } {
+  let submitted = 0;
+  let missing = 0;
+  for (const { iso, inMonth } of monthGrid(year, month)) {
+    if (!inMonth) continue;
+    const state = dayState(home, iso);
+    if (state === "submitted") submitted += 1;
+    else if (state === "missing") missing += 1;
+  }
+  return { submitted, missing };
 }
 
 /** Yesterday has no report although earlier days do: today's must wait. */

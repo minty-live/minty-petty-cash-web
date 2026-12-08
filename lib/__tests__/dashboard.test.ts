@@ -14,6 +14,7 @@ import {
   firstReportDay,
   isClickable,
   lastEditText,
+  monthCounts,
   needsOpening,
   NO_CURRENCY,
   PREVIOUS_DAY_FIRST,
@@ -149,6 +150,15 @@ describe("the calendar", () => {
     const h = home({ start_date: "2026-10-01", published: { "2026-10-10": day() } });
     expect(dayState(h, "2026-10-05")).not.toBe("missing");
     expect(dayState(h, "2026-10-11")).toBe("missing");
+  });
+
+  it("counts the shown month's submitted and missing days for the header's pills (2026-12-08)", () => {
+    // October (month 9): 10th and 11th submitted; 12th and 13th missing; today the 14th is open
+    expect(monthCounts(withReports, 2026, 9)).toEqual({ submitted: 2, missing: 2 });
+    // another month counts only its own days
+    expect(monthCounts(withReports, 2026, 8)).toEqual({ submitted: 0, missing: 0 });
+    const nov = home({ published: { "2026-10-31": day(), "2026-11-01": day() } });
+    expect(monthCounts(nov, 2026, 9)).toEqual({ submitted: 1, missing: 0 });
   });
 });
 
