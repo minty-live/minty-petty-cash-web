@@ -60,8 +60,10 @@ describe("the Minty cat in Petty Cash", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Bring Minty back" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Talk to Minty" }));
     const chat = within(screen.getByRole("dialog", { name: "Talk to Minty" }));
-    expect(chat.getByText("Hi John! What can I help you with?")).toBeInTheDocument();
-    await userEvent.click(chat.getByRole("button", { name: "Contact Support" }));
+    // straight into Contact Support (@minty/shared, user 2026-12-08)
+    expect(
+      chat.getByText("Hi John! I'll take a few details so the team can reply."),
+    ).toBeInTheDocument();
     // the chat asks one thing at a time; each is sent as its own answer
     for (const [label, value] of [
       ["Your name", "Olive Vine"],

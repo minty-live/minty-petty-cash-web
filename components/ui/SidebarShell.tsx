@@ -16,6 +16,8 @@ import { mintyFetch } from "@/lib/apiClient";
 import { profileApi } from "@/lib/profileApi";
 import { loadSubscriptions } from "@/lib/subscriptionsApi";
 import { isSharePage } from "@/lib/share";
+// the chat previews an attached PDF through the shared viewer (user, 2026-12-08)
+import "@/lib/filePreview";
 
 /**
  * The app's sidebar around every page but the public share page (`/share/...`, lib/share.ts): a
