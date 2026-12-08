@@ -643,7 +643,8 @@ export function DiscrepancyAlert({
 }
 
 /**
- * The Cash Count's Adjustment (owner, 2026-12-07) under the last denomination in both calculators:
+ * The Cash Count's Adjustment (owner, 2026-12-07), worded "Adjusted bank deposit" (user, 2026-12-08;
+ * it wraps on a phone), under the last denomination in both calculators:
  * the deposit corrected after submit, signed - what stayed in the till (+) or left it for the bank
  * (-) - and counted in Total Cash Till Balance. Only when the deposit was changed (null: nothing).
  */
@@ -659,9 +660,9 @@ export function AdjustmentRow({
     <div className="mb-4 grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-x-3 sm:flex sm:gap-3">
       <span
         id="adjustment_label"
-        className="w-24 shrink-0 whitespace-nowrap text-base font-medium text-flask-gray-500"
+        className="w-24 shrink-0 text-base font-medium text-flask-gray-500 sm:whitespace-nowrap"
       >
-        Adjustment
+        Adjusted bank deposit
       </span>
       <div className="flex min-w-0 items-center justify-between gap-2 rounded-flask-2xl border border-flask-gray-500 bg-flask-gray-300/20 px-3 py-3 sm:ml-auto sm:w-auto sm:min-w-40 sm:shrink-0">
         <span className="font-medium text-flask-gray-500/60">{code}</span>

@@ -263,7 +263,7 @@ test("Cash Count: the counts, the safebox, the shortage and its reason, all lock
   expect(writes).toEqual([]);
 });
 
-test("Cash Count: a deposit corrected after submit is the calculator's Adjustment, in the till (2026-12-07)", async ({
+test("Cash Count: a deposit corrected after submit is the calculator's Adjusted bank deposit, in the till (2026-12-07)", async ({
   page,
 }) => {
   const base = reportAnswer();
@@ -278,17 +278,19 @@ test("Cash Count: a deposit corrected after submit is the calculator's Adjustmen
 
   await page.getByRole("button", { name: "Calculator" }).click();
   const counts = page.getByRole("dialog", { name: "Cash Count" });
-  await expect(counts.getByLabel("Adjustment")).toHaveText("+50.00");
+  await expect(counts.getByLabel("Adjusted bank deposit")).toHaveText("+50.00");
   await expect(counts.getByText("HKD 1,100.50", { exact: true })).toBeVisible(); // Total Cash Till Balance
   await expectNoHorizontalScroll(page);
 });
 
-test("Cash Count: no Adjustment when the deposit was never changed", async ({ page }) => {
+test("Cash Count: no Adjusted bank deposit when the deposit was never changed", async ({
+  page,
+}) => {
   await stub(page);
   await enter(page, view("cash-count"));
   await page.getByRole("button", { name: "Calculator" }).click();
   await expect(
-    page.getByRole("dialog", { name: "Cash Count" }).getByText("Adjustment"),
+    page.getByRole("dialog", { name: "Cash Count" }).getByText("Adjusted bank deposit"),
   ).toHaveCount(0);
 });
 
