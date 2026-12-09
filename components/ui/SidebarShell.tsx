@@ -36,6 +36,11 @@ import "@/lib/filePreview";
 const sendContact = (message: ContactMessage) =>
   mintyFetch<ContactReceipt>("/api/me/contact", { method: "POST", form: contactFormData(message) });
 
+// My Profile is switched off for now (the user, 2026-12-09): with no profile slot the
+// sidebar draws the person as plain text and the header's initials go to Select Entity
+// (@minty/shared's no-slot path). Set to true to bring both doors back.
+const MY_PROFILE_ON = false;
+
 export function SidebarShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const toast = useToast();
@@ -49,7 +54,7 @@ export function SidebarShell({ children }: { children: ReactNode }) {
   );
   // main is the original design (the owner, 2026-10-20); development draws the redesign (v2).
   return (
-    <SidebarProvider look="classic" profile={profile}>
+    <SidebarProvider look="classic" profile={MY_PROFILE_ON ? profile : undefined}>
       {children}
       <ContactLauncher send={sendContact} notify={toast} />
     </SidebarProvider>

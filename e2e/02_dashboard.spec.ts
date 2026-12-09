@@ -114,15 +114,11 @@ test("the page loads with no console error - a hydration mismatch included", asy
   // the main page has no way back (as Payment Request's list, 2026-11-27); the menu is there
   await expect(page.getByRole("link", { name: /Back/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Open navigation menu" })).toBeVisible();
-  // My Profile is the sidebar's sheet, over the page - never a page of its own (the owner, 2026-10-20)
+  // My Profile is switched off for now (the user, 2026-12-09; MY_PROFILE_ON in
+  // components/ui/SidebarShell.tsx): no door opens it, and the initials go to Select Entity.
   await expect(page.getByRole("link", { name: "My Profile" })).toHaveCount(0);
-  const before = page.url();
-  await page.getByRole("button", { name: "My Profile" }).click();
-  await expect(page.getByRole("region", { name: "My Profile" })).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "My Profile" }).getByRole("heading", { name: "Tess Tester" }),
-  ).toBeVisible();
-  expect(page.url()).toBe(before);
+  await expect(page.getByRole("button", { name: /My Profile/ })).toHaveCount(0);
+  await expect(page.getByRole("banner").getByRole("link", { name: "Select Entity" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -138,7 +134,8 @@ test("every app's header: the page's name (no Back on the main page), the compan
   const box = await bar.boundingBox();
   expect(box?.x).toBe(0);
   expect(box?.width).toBe(page.viewportSize()?.width);
-  await expect(page.getByRole("button", { name: "My Profile" })).toHaveText("TT");
+  // the initials go to Select Entity while My Profile is switched off (the user, 2026-12-09)
+  await expect(bar.getByRole("link", { name: "Select Entity" })).toHaveText("TT");
   await expect(page.getByRole("button", { name: "Open navigation menu" })).toBeVisible();
   await expect(page.getByText("1 user", { exact: true })).toBeVisible();
 });

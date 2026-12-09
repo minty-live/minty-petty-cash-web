@@ -67,7 +67,9 @@ afterEach(() => {
 });
 
 describe("My Profile in Petty Cash", () => {
-  it("opens as the sidebar's sheet over the page, reading Flask's profile for this company", async () => {
+  // My Profile is switched off for now (the user, 2026-12-09; MY_PROFILE_ON in SidebarShell.tsx):
+  // these two come back with it.
+  it.skip("opens as the sidebar's sheet over the page, reading Flask's profile for this company", async () => {
     render(
       <ToastProvider>
         <SidebarShell>
@@ -108,7 +110,7 @@ describe("My Profile in Petty Cash", () => {
     expect(urls.some((u) => u.pathname.startsWith("/handoff/"))).toBe(false);
   });
 
-  it("the header's initials open the same sheet - a button now, not a link to minty-web's page", async () => {
+  it.skip("the header's initials open the same sheet - a button now, not a link to minty-web's page", async () => {
     render(
       <ToastProvider>
         <SidebarShell>
@@ -129,6 +131,22 @@ describe("My Profile in Petty Cash", () => {
     ).toBeInTheDocument();
     expect(initials).toHaveAttribute("aria-expanded", "true");
     expect(window.location.pathname).toBe("/entity/360812e1/olive-and-vine/petty-cash");
+  });
+
+  it("is switched off for now: the initials go to Select Entity and the name is plain text", async () => {
+    render(
+      <ToastProvider>
+        <SidebarShell>
+          <PhoneCard company="Olive & Vine" backHref="/entities">
+            <p>The dashboard</p>
+          </PhoneCard>
+        </SidebarShell>
+      </ToastProvider>,
+    );
+    const link = await screen.findByRole("link", { name: "Select Entity" });
+    await waitFor(() => expect(link).toHaveTextContent("JB"));
+    expect(screen.queryByRole("button", { name: /My Profile/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: "My Profile" })).toBeNull();
   });
 
   it("without a sidebar the initials link to the entity list, and say so - not My Profile", async () => {
