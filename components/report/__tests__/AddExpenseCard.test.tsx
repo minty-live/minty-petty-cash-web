@@ -190,7 +190,7 @@ describe("the company's AI allowance", () => {
     expect(screen.getByRole("button", { name: "Replace taxi.png" })).toBeInTheDocument();
     expect(dropBox()).toBeNull();
     expect(
-      screen.getByText("Your company has used its AI allowance. Fill in the details yourself."),
+      screen.getByText("Your entity has used its AI allowance. Fill in the details yourself."),
     ).toBeInTheDocument();
     expect(calls.reads).toHaveLength(0);
     expect(document.querySelector("video")).toBeNull();
@@ -463,7 +463,7 @@ describe("the receipt reader in Add New Expense", () => {
   it.each([
     [{ reason: "rate_limited" }, "Minty is busy. Please try again in a minute.", true],
     [{ reason: "file_too_large", max_file_mb: 10 }, "This file is too large (max 10 MB).", false],
-    [{ reason: "no_context" }, "Minty isn't available for this company yet.", false],
+    [{ reason: "no_context" }, "Minty isn't available for this entity yet.", false],
   ])("says why by reason: %o", async (answer, text, retryable) => {
     api({ suggestions: null, ...answer });
     show();
@@ -710,7 +710,7 @@ describe("the receipt reader in Add New Expense", () => {
     show();
     await attachAndRead(png("one.png"));
     expect(
-      await screen.findByText("Minty isn't available for this company yet."),
+      await screen.findByText("Minty isn't available for this entity yet."),
     ).toBeInTheDocument();
     expect(tryAgain()).toBeNull();
     await attach(png("two.png"));

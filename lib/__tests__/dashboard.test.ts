@@ -268,7 +268,7 @@ describe("starting a report", () => {
       startProblem(home({ currency_code: null, published: { "2026-10-12": day() } }), "2026-10-20"),
     ).toBe(NO_CURRENCY);
     expect(NO_CURRENCY).toBe(
-      "No currency is selected for this company. Choose one in Settings, under General, to start a report.",
+      "No currency is selected for this entity. Choose one in Settings, under General, to start a report.",
     );
   });
 });
@@ -315,7 +315,7 @@ describe("Setup Required", () => {
 
   it("asks for the company's currency first when it has none", () => {
     expect(setupMissing(home({ currency_code: null }))).toEqual([CHOOSE_CURRENCY]);
-    expect(CHOOSE_CURRENCY).toBe("Choose your company's currency");
+    expect(CHOOSE_CURRENCY).toBe("Choose your entity's currency");
     const both = home({
       currency_code: null,
       xero_settings: { complete: false, missing: ["Main Bank Account"] },

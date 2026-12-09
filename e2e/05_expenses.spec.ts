@@ -1487,7 +1487,7 @@ test("the company's AI allowance: nothing shown while there is room; used up, a 
     fullPage: true,
   });
   // the read used the last one: the reason shows
-  const usedUp = "Your company has used its AI allowance. Fill in the details yourself.";
+  const usedUp = "Your entity has used its AI allowance. Fill in the details yourself.";
   await expect(page.getByText(usedUp)).toBeVisible();
   // a new receipt is taken, not read, the reason still beside it
   await attachReceipt(page, "second.png");

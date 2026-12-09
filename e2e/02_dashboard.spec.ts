@@ -481,7 +481,7 @@ test('a company with no currency is asked to choose one before any report, and n
   await expect(dialog).toBeVisible();
   // minty-web's General tab, the one place the currency is set (owner, 2026-11-03; General 2026-11-10)
   await expectHubHandoff(
-    dialog.getByRole("link", { name: "Choose your company's currency" }),
+    dialog.getByRole("link", { name: "Choose your entity's currency" }),
     `/entity/${companyRef(ENTITY, NAME)}/settings/general`,
     ENTITY,
   );

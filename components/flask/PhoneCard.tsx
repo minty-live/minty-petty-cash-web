@@ -111,7 +111,7 @@ export function PhoneCard({
                 <HeaderBack
                   href={mounted ? sidebarHost.links.entities() : ""}
                   direct
-                  ariaLabel="Back to your companies"
+                  ariaLabel="Back to your entities"
                 />
               )}
               <h1 className="shrink-0 cursor-default whitespace-nowrap text-base font-semibold text-text-primary sm:text-lg">

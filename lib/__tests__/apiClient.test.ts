@@ -87,11 +87,11 @@ describe("pettyCashFetch", () => {
 
   it("rejects with the API's own sentence, or the house one", async () => {
     setAuth("tok", ENTITY, "n");
-    fetchMock.mockResolvedValueOnce(answer(409, { error: "This company is still setting up." }));
+    fetchMock.mockResolvedValueOnce(answer(409, { error: "This entity is still setting up." }));
     await expect(pettyCashFetch("")).rejects.toMatchObject({
       name: "ApiError",
       status: 409,
-      message: "This company is still setting up.",
+      message: "This entity is still setting up.",
     });
     fetchMock.mockResolvedValueOnce(new Response("<html>", { status: 502 }));
     await expect(pettyCashFetch("")).rejects.toMatchObject({

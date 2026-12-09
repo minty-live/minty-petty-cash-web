@@ -131,7 +131,7 @@ test("the shared report: Flask's shared view - the day, the company, the summary
   // no link anywhere - not even a closed sidebar's
   await expect(page.locator("a")).toHaveCount(0);
   await expect(page.locator("nav")).toHaveCount(0);
-  for (const name of ["Back", "Back to your companies", "My Profile", "Open navigation menu"]) {
+  for (const name of ["Back", "Back to your entities", "My Profile", "Open navigation menu"]) {
     await expect(page.getByRole("link", { name })).toHaveCount(0);
     await expect(page.getByRole("button", { name })).toHaveCount(0);
   }

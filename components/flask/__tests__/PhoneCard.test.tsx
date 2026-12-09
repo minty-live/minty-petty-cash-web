@@ -52,7 +52,7 @@ describe("PhoneCard", () => {
       </PhoneCard>,
     );
     expect(screen.getByRole("heading", { level: 1, name: "Petty Cash" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "Back to your companies" })).toHaveTextContent("Back");
+    expect(screen.getByRole("link", { name: "Back to your entities" })).toHaveTextContent("Back");
   });
 
   it("the main page (the dashboard) has no way back, as Payment Request's list", () => {

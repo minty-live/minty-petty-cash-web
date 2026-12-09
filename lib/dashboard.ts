@@ -195,10 +195,10 @@ export const PREVIOUS_DAY_FIRST =
 
 /** The petty-cash API's own refusal (409, `to: "dashboard"`) of a report for a company with no currency. */
 export const NO_CURRENCY =
-  "No currency is selected for this company. Choose one in Settings, under General, to start a report.";
+  "No currency is selected for this entity. Choose one in Settings, under General, to start a report.";
 
 /** Setup Required's line for a company with no currency; it links to Petty Cash Settings' Country & currency. */
-export const CHOOSE_CURRENCY = "Choose your company's currency";
+export const CHOOSE_CURRENCY = "Choose your entity's currency";
 
 /**
  * What Setup Required lists, empty when nothing is missing: the currency first (owner, 2026-10-21 -

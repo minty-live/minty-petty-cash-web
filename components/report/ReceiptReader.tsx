@@ -13,7 +13,7 @@
  * the pieces are `@minty/shared/reader`, shared with Payment Request's invoice reader, here with
  * this card's words.
  *
- * Switched off says "Minty isn't available for this company yet." once, then nothing is read for
+ * Switched off says "Minty isn't available for this entity yet." once, then nothing is read for
  * the session (a `disabled` answer latches the reader off). The API logs its own failures.
  */
 
@@ -94,7 +94,7 @@ const ALLOWANCE_ID = "expense_ai_allowance";
 /**
  * A receipt is read as soon as it is attached (the user, 2026-11-26; and through "Read with Minty"
  * since 2026-12-07), with no "% of your AI allowance left". Once the company's allowance is used up the receipt is still
- * taken but not read, and this says why ("Your company has used its AI allowance…", or "AI
+ * taken but not read, and this says why ("Your entity has used its AI allowance…", or "AI
  * reading is paused until {date}…"); otherwise it draws nothing.
  */
 export function ReaderBlockedNote({ status }: { status: ReaderStatus | null }) {
