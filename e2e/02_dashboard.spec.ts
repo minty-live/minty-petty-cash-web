@@ -115,10 +115,13 @@ test("the page loads with no console error - a hydration mismatch included", asy
   await expect(page.getByRole("link", { name: /Back/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Open navigation menu" })).toBeVisible();
   // My Profile is switched off for now (the user, 2026-12-09; MY_PROFILE_ON in
-  // components/ui/SidebarShell.tsx): no door opens it, and the initials go to Select Entity.
+  // components/ui/SidebarShell.tsx): no door opens it, and the initials are just the person.
   await expect(page.getByRole("link", { name: "My Profile" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /My Profile/ })).toHaveCount(0);
-  await expect(page.getByRole("banner").getByRole("link", { name: "Select Entity" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("img", { name: "Tess Tester" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Select Entity" })).toHaveCount(
+    0,
+  );
   expect(errors).toEqual([]);
 });
 
@@ -134,8 +137,8 @@ test("every app's header: the page's name (no Back on the main page), the compan
   const box = await bar.boundingBox();
   expect(box?.x).toBe(0);
   expect(box?.width).toBe(page.viewportSize()?.width);
-  // the initials go to Select Entity while My Profile is switched off (the user, 2026-12-09)
-  await expect(bar.getByRole("link", { name: "Select Entity" })).toHaveText("TT");
+  // the initials are just the person while My Profile is switched off (the user, 2026-12-09)
+  await expect(bar.getByRole("img", { name: "Tess Tester" })).toHaveText("TT");
   await expect(page.getByRole("button", { name: "Open navigation menu" })).toBeVisible();
   await expect(page.getByText("1 user", { exact: true })).toBeVisible();
 });

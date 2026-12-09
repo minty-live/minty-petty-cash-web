@@ -133,7 +133,7 @@ describe("My Profile in Petty Cash", () => {
     expect(window.location.pathname).toBe("/entity/360812e1/olive-and-vine/petty-cash");
   });
 
-  it("is switched off for now: the initials go to Select Entity and the name is plain text", async () => {
+  it("is switched off for now: the initials are the person, not a link or a button", async () => {
     render(
       <ToastProvider>
         <SidebarShell>
@@ -143,13 +143,14 @@ describe("My Profile in Petty Cash", () => {
         </SidebarShell>
       </ToastProvider>,
     );
-    const link = await screen.findByRole("link", { name: "Select Entity" });
-    await waitFor(() => expect(link).toHaveTextContent("JB"));
+    const badge = await screen.findByRole("img", { name: "John Birmingha" });
+    expect(badge).toHaveTextContent("JB");
+    expect(screen.queryByRole("link", { name: "Select Entity" })).toBeNull();
     expect(screen.queryByRole("button", { name: /My Profile/ })).toBeNull();
     expect(screen.queryByRole("region", { name: "My Profile" })).toBeNull();
   });
 
-  it("without a sidebar the initials link to the entity list, and say so - not My Profile", async () => {
+  it("without a sidebar the initials are the person - not a link, not My Profile", async () => {
     render(
       <ToastProvider>
         <PhoneCard company="Olive & Vine" backHref="/entities">
@@ -157,10 +158,9 @@ describe("My Profile in Petty Cash", () => {
         </PhoneCard>
       </ToastProvider>,
     );
-    // minty-web has no profile page (owner, 2026-11-03): the fallback is the entity list
-    const link = await screen.findByRole("link", { name: "Select Entity" });
-    await waitFor(() => expect(link).toHaveAttribute("href"));
-    expect(new URL(link.getAttribute("href") ?? "").searchParams.get("next")).toBe("/entities");
+    // no profile page (owner, 2026-11-03), and not a link since @minty/shared v0.60 (user, 2026-12-09)
+    expect(await screen.findByRole("img", { name: "John Birmingha" })).toHaveTextContent("JB");
+    expect(screen.queryByRole("link", { name: "Select Entity" })).toBeNull();
     expect(screen.queryByRole("link", { name: /My Profile/ })).toBeNull();
   });
 });
