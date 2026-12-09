@@ -930,7 +930,7 @@ const attachReceipt = (page: Page, name = "taxi.png") =>
 const readButton = (page: Page) => page.getByRole("button", { name: "Read receipt" });
 
 // The owner, 2026-12-02: a small Confirm on each amber suggestion line; Add is refused while any is
-// left (the user, 2026-12-07: one OK, no "Add anyway").
+// left (the user, 2026-12-07: no "Add anyway"; Go back / Confirm all since 2026-12-09).
 test("Confirm keeps an amber suggestion and takes its line; Add is refused for the rest, then adds once", async ({
   page,
 }) => {
@@ -969,12 +969,12 @@ test("Confirm keeps an amber suggestion and takes its line; Add is refused for t
   const ask = page.getByRole("dialog", { name: /Confirm the suggestions/ });
   await expect(ask).toContainText("Minty filled the account from the receipt");
   await expect(ask.getByRole("button", { name: /anyway/ })).toHaveCount(0);
-  await ask.getByRole("button", { name: "OK" }).click();
+  await ask.getByRole("button", { name: "Go back" }).click();
   await expect(ask).toHaveCount(0);
   expect(added).toBe(0);
   await expectNoHorizontalScroll(page);
 
-  // OK put the keyboard on the account, whose list opens on focus: close it, then confirm
+  // Go back put the keyboard on the account, whose list opens on focus: close it, then confirm
   await expect(page.getByRole("combobox", { name: /Account Code/ })).toBeFocused();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Confirm the account" }).click();

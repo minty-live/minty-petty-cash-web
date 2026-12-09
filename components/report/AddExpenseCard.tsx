@@ -256,7 +256,8 @@ export function AddExpenseCard(props: AddExpenseProps) {
   // an OK-only question says why
   const [refused, setRefused] = useState<EvidenceRefusal | null>(null);
   // Add is refused while amber suggestions are not confirmed (a warning with "Add anyway" from the
-  // owner, 2026-12-02; a block since the user, 2026-12-07): the fields it names
+  // owner, 2026-12-02; a block since the user, 2026-12-07; Go back / Confirm all since 2026-12-09):
+  // the fields it names
   const [unconfirmedAsk, setUnconfirmedAsk] = useState<SuggestedField[] | null>(null);
   // a wrong or poor receipt (the user, 2026-11-24) - warnings only, Add is never stopped: what the
   // read says it may be instead, and the free photo check (no AI) on the picked photo
@@ -640,11 +641,18 @@ export function AddExpenseCard(props: AddExpenseProps) {
         editing ? "save it" : "add the expense",
       )
     : null;
-  // OK (or Escape) closes it and goes to the first field still to confirm
+  // Go back (or Escape) closes it and goes to the first field still to confirm
   const toFirstUnconfirmed = () => {
     const first = unconfirmedAsk?.[0];
     setUnconfirmedAsk(null);
     if (first) document.getElementById(SUGGESTED_INPUT[first])?.focus();
+  };
+  // Confirm all confirms every field it names and closes; nothing is added - the person presses
+  // Add again (the user, 2026-12-09)
+  const confirmAllUnconfirmed = () => {
+    const fields = unconfirmedAsk ?? [];
+    setUnconfirmedAsk(null);
+    setEntry((state) => fields.reduce((next, field) => confirmed(next, field), state));
   };
 
   return (
@@ -938,9 +946,8 @@ export function AddExpenseCard(props: AddExpenseProps) {
           title={askWords.title}
           image="dont"
           busy={false}
-          confirmLabel="OK"
-          hideBack
-          onConfirm={toFirstUnconfirmed}
+          confirmLabel="Confirm all"
+          onConfirm={confirmAllUnconfirmed}
           onBack={toFirstUnconfirmed}
         >
           <p>{askWords.text}</p>
