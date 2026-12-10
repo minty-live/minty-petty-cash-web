@@ -1263,7 +1263,7 @@ test("Edit Details: the receipt row's Replace swaps the saved receipt; the new o
   const modal = dialog(page);
   await expect(modal.getByRole("img", { name: "e1.png" })).toBeVisible();
   // no box while the receipt is attached (the owner, 2026-12-02)
-  await expect(modal.getByText("Click to upload")).toHaveCount(0);
+  await expect(modal.getByText("Upload a receipt")).toHaveCount(0);
 
   await expect(modal.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
 
@@ -1271,7 +1271,7 @@ test("Edit Details: the receipt row's Replace swaps the saved receipt; the new o
   await modal.getByRole("button", { name: "Replace e1.png" }).click();
   await (await chooser).setFiles({ name: "new.png", mimeType: "image/png", buffer: PNG });
   await expect(modal.getByRole("button", { name: "Replace new.png" })).toBeVisible();
-  await expect(modal.getByText("Click to upload")).toHaveCount(0);
+  await expect(modal.getByText("Upload a receipt")).toHaveCount(0);
   expect(sent.edits).toEqual([]);
   await expectNoHorizontalScroll(page);
   await modal.getByRole("button", { name: "Save changes" }).click();

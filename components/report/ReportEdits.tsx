@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { guardLeave, useLeaveGuard } from "@minty/shared/leaveGuard";
+import { UploadBox } from "@minty/shared/ui";
 
 import { useToast } from "@/components/flask/Toasts";
 import { DuplicateDialog } from "@/components/report/DuplicateDialog";
@@ -12,7 +13,13 @@ import { ReceiptRow } from "@/components/report/ReceiptRow";
 import { FieldMessage } from "@/components/report/ReportChrome";
 import { ApiError, pettyCashFetch } from "@/lib/apiClient";
 import { CONFIRM_DUPLICATE, duplicatesOf, type DuplicateWarning } from "@/lib/duplicates";
-import { RECEIPT_ACCEPT, RECEIPT_MISSING, type Account, type Supplier } from "@/lib/expenses";
+import {
+  RECEIPT_ACCEPT,
+  RECEIPT_FORMATS,
+  RECEIPT_MISSING,
+  type Account,
+  type Supplier,
+} from "@/lib/expenses";
 import { formatMoney } from "@/lib/money";
 import {
   EDIT_SAVED,
@@ -217,7 +224,7 @@ export function EditDetailsButton({
     <button
       type="button"
       onClick={onToggle}
-      className={`group ${spacing} flex w-full items-center justify-center gap-2 rounded-flask-xl border-2 border-flask-secondary-edge bg-flask-white text-flask-secondary-ink hover:bg-flask-teal-soft px-4 py-3 font-medium shadow-flask-md transition-colors`}
+      className={`group ${spacing} flex w-full items-center justify-center gap-2 rounded-flask-xl border border-flask-gray-300 bg-flask-white text-flask-gray-900 hover:bg-flask-hover px-4 py-3 font-medium shadow-flask-md transition-colors`}
     >
       {editing ? (
         <svg
@@ -420,7 +427,7 @@ export function LineEditor({
   const accounts = withCurrent<Account>(options.accounts, line.account);
   const fileInput = useRef<HTMLInputElement>(null);
   const descriptionField = useRef<HTMLTextAreaElement>(null);
-  const receiptBox = useRef<HTMLButtonElement>(null);
+  const receiptBox = useRef<HTMLDivElement>(null);
   const [description, setDescription] = useState(line.description);
   const [supplierId, setSupplierId] = useState(line.supplier?.id ?? "");
   const [accountId, setAccountId] = useState(line.account?.id ?? "");
@@ -453,7 +460,7 @@ export function LineEditor({
   const accountMessage = say("account");
   const formMessage = say("form");
 
-  function pick(files: FileList | null) {
+  function pick(files: ArrayLike<File> | null) {
     const file = files?.[0];
     if (!file) return; // the picker was cancelled: what was picked stays
     const problem = editReceiptProblem(file);
@@ -606,27 +613,19 @@ export function LineEditor({
             onReplace={() => fileInput.current?.click()}
           />
         ) : (
-          // only while there is no receipt (the owner, 2026-12-02)
-          <button
-            ref={receiptBox}
-            type="button"
-            aria-labelledby="editExpFiles_label editExpFileText"
-            aria-describedby={receiptMessage ? "editExpFiles_message" : "editExpFiles_hint"}
-            onClick={() => fileInput.current?.click()}
-            className={`block w-full cursor-pointer rounded-flask-lg border-2 border-dashed p-4 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flask-focus ${
-              receiptMessage ? "border-flask-red-500" : "border-flask-gray-300"
-            } bg-flask-gray-50 hover:bg-flask-hover`}
-          >
-            <span
-              id="editExpFileText"
-              className="block text-sm text-flask-gray-500 [overflow-wrap:anywhere]"
-            >
-              Click to upload
-            </span>
-            <span id="editExpFiles_hint" className="mt-1 block text-xs text-flask-gray-400">
-              PDF, JPEG, PNG, HEIC (Max 10MB)
-            </span>
-          </button>
+          // only while there is no receipt (the owner, 2026-12-02); the shared upload box (the
+          // user's design, 2026-12-10) - no reader here, so no Minty sentence
+          <UploadBox
+            boxRef={receiptBox}
+            title="Upload a receipt"
+            formats={RECEIPT_FORMATS}
+            invalid={Boolean(receiptMessage)}
+            labelledBy="editExpFiles_label"
+            hintId="editExpFiles_hint"
+            describedBy={receiptMessage ? "editExpFiles_message" : "editExpFiles_hint"}
+            onOpen={() => fileInput.current?.click()}
+            onDrop={(files) => pick(files)}
+          />
         )}
         <input
           ref={fileInput}

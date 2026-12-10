@@ -339,7 +339,7 @@ function ExpensesForm({
                 <button
                   type="button"
                   onClick={() => openCard(null)}
-                  className="group mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-flask-xl border-2 border-flask-secondary-edge px-4 py-3 font-medium text-flask-secondary-ink transition-colors hover:bg-flask-teal-soft"
+                  className="group mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-flask-xl border border-flask-gray-300 bg-flask-white px-4 py-3 font-medium text-flask-gray-900 transition-colors hover:bg-flask-hover"
                 >
                   <svg
                     className="transition-transform duration-300 ease-in-out group-hover:scale-[1.2]"
@@ -667,7 +667,7 @@ export function ExpenseDetailsModal({
           <button
             type="button"
             onClick={onEdit}
-            className="flex flex-1 items-center justify-center gap-2 rounded-flask-xl border-2 border-flask-secondary-edge px-4 py-3 font-medium text-flask-secondary-ink transition-colors hover:bg-flask-teal-soft"
+            className="flex flex-1 items-center justify-center gap-2 rounded-flask-xl border border-flask-gray-300 bg-flask-white px-4 py-3 font-medium text-flask-gray-900 transition-colors hover:bg-flask-hover"
           >
             <span>Edit</span>
           </button>

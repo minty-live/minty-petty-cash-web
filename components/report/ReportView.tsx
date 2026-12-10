@@ -329,7 +329,7 @@ function ReportViewBody({
           type="button"
           onClick={() => edit(report.report_id, report.was_published)}
           disabled={busy !== null}
-          className={`${ACTION} border-2 border-flask-secondary-edge bg-flask-white text-flask-secondary-ink hover:bg-flask-teal-soft`}
+          className={`${ACTION} border border-flask-gray-300 bg-flask-white text-flask-gray-900 hover:bg-flask-hover`}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"

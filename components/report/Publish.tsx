@@ -30,7 +30,7 @@ export type PublishAsk = {
 const SPINNER_PATH =
   "M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z";
 const CANCEL =
-  "flex-1 rounded-flask-xl border-2 border-flask-secondary-edge px-4 py-3 font-medium text-flask-secondary-ink transition-colors hover:bg-flask-teal-soft";
+  "flex-1 rounded-flask-xl border border-flask-gray-300 bg-flask-white px-4 py-3 font-medium text-flask-gray-900 transition-colors hover:bg-flask-hover";
 const CONFIRM =
   "flex flex-1 items-center justify-center gap-2 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-on-primary transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed";
 

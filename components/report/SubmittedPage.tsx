@@ -258,11 +258,11 @@ function Submitted({
           type="button"
           onClick={nextDay}
           disabled={busy !== null}
-          className="group flex w-full items-center justify-center gap-4 rounded-flask-xl border-2 border-flask-secondary-edge bg-flask-white px-4 py-3 font-medium shadow-flask-md transition-colors hover:bg-flask-teal-soft"
+          className="group flex w-full items-center justify-center gap-4 rounded-flask-xl border border-flask-gray-300 bg-flask-white px-4 py-3 font-medium shadow-flask-md transition-colors hover:bg-flask-hover"
         >
-          <span className="text-flask-secondary-ink">Continue to next day report</span>
+          <span className="text-flask-gray-900">Continue to next day report</span>
           <svg
-            className="size-6 text-flask-secondary-ink transition-transform duration-300 group-hover:scale-[1.2]"
+            className="size-6 text-flask-gray-900 transition-transform duration-300 group-hover:scale-[1.2]"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"

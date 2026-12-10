@@ -14,7 +14,7 @@ import { formatMoney } from "@/lib/money";
 export type Confirmation = "yes" | "change" | "no";
 
 const BACK_BUTTON =
-  "flex flex-1 items-center justify-center gap-2 rounded-flask-xl border-2 border-flask-secondary-edge px-4 py-3 font-medium text-flask-secondary-ink transition-colors hover:bg-flask-teal-soft disabled:cursor-not-allowed disabled:opacity-50";
+  "flex flex-1 items-center justify-center gap-2 rounded-flask-xl border border-flask-gray-300 bg-flask-white px-4 py-3 font-medium text-flask-gray-900 transition-colors hover:bg-flask-hover disabled:cursor-not-allowed disabled:opacity-50";
 const PROCEED_BUTTON =
   "flex flex-1 items-center justify-center gap-2 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-on-primary transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed disabled:cursor-not-allowed disabled:opacity-70";
 

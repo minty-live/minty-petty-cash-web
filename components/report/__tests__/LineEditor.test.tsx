@@ -218,3 +218,25 @@ describe("the receipt row: no save without a receipt (the user, 2026-11-25)", ()
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+// The user's design, 2026-12-10: the shared upload box - "Upload a receipt", no Minty sentence
+// (no reader here), and a receipt can be dropped on it.
+describe("the upload box on a line with no receipt", () => {
+  const dropBox = () => screen.getByRole("button", { name: /Receipt\/Document/ });
+
+  it("says Upload a receipt and what it takes, without the reader's sentence", () => {
+    show({ ...LINE, receipts: [] });
+    expect(within(dropBox()).getByText("Upload a receipt")).toBeInTheDocument();
+    expect(dropBox()).toHaveAccessibleDescription(
+      "Browse files or drag and drop · PDF, JPG, PNG, HEIC up to 10MB",
+    );
+    expect(screen.queryByText(/Minty reads it/)).toBeNull();
+  });
+
+  it("takes a receipt dropped on it", async () => {
+    show({ ...LINE, receipts: [] });
+    const file = new File(["png"], "dropped.png", { type: "image/png" });
+    fireEvent.drop(dropBox(), { dataTransfer: { files: [file], types: ["Files"] } });
+    expect(await screen.findByRole("button", { name: "Replace dropped.png" })).toBeInTheDocument();
+  });
+});

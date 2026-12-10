@@ -91,6 +91,9 @@ const RECEIPT_NAME = /\.(pdf|jpe?g|png)$/i;
 export const RECEIPT_ACCEPT =
   "image/jpeg,image/png,application/pdf,image/heic,image/heif,.jpg,.jpeg,.png,.pdf,.heic,.heif";
 
+/** What a receipt's upload box says it takes (the user's design, 2026-12-10). */
+export const RECEIPT_FORMATS = "PDF, JPG, PNG, HEIC up to 10MB";
+
 type PickedFile = { name: string; size: number; type: string };
 
 function takesReceipt(file: PickedFile): boolean {
