@@ -484,7 +484,8 @@ for (const [badge, over, tone] of [
       return b;
     };
     const back = await box(page.getByRole("link", { name: "Back" }));
-    const profile = await box(page.getByRole("button", { name: "My Profile" }));
+    // the initials are just the person while My Profile is switched off (the user, 2026-12-09)
+    const profile = await box(page.getByRole("banner").getByRole("img", { name: "Tess Tester" }));
     const date = await box(page.locator("span").filter({ hasText: /^13 OCT$/ }));
     // the pill's tone (Part 13 status roles, owner 2026-11-18)
     await expect(page.getByText(badge, { exact: true })).toHaveClass(
