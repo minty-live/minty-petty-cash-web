@@ -290,8 +290,8 @@ test("Add checks the required fields, then sends the line with its receipt", asy
   await page.getByRole("button", { name: "Add New Expense" }).click();
   await expect(page.getByRole("heading", { name: "Add New Expense" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add New Expense" })).toHaveCount(0);
-  await expect(page.getByText("Click to upload or drag and drop")).toBeVisible();
-  await expect(page.getByText("PDF, JPEG, PNG, HEIC (Max 10MB)")).toBeVisible();
+  await expect(page.getByText("Upload a receipt")).toBeVisible();
+  await expect(page.getByText(/PDF, JPG, PNG, HEIC up to 10MB/)).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Description" })).toHaveAttribute(
     "placeholder",
     "Description (Optional)",
@@ -355,7 +355,7 @@ test("a receipt that is not a PDF, JPEG or PNG is refused in Flask's words", asy
     .getByTestId("expense_files")
     .setInputFiles({ name: "cat.gif", mimeType: "image/gif", buffer: Buffer.from("GIF89a") });
   await expect(toast(page, "I can take PDF, JPEG, PNG, or HEIC files.")).toBeVisible();
-  await expect(page.getByText("Click to upload or drag and drop")).toBeVisible();
+  await expect(page.getByText("Upload a receipt")).toBeVisible();
 
   await page.getByTestId("expense_files").setInputFiles({
     name: "scan.pdf",
@@ -364,7 +364,7 @@ test("a receipt that is not a PDF, JPEG or PNG is refused in Flask's words", asy
   });
   await expect(page.getByRole("button", { name: "Replace scan.pdf" })).toBeVisible();
   // the box is gone while a receipt is attached (the owner, 2026-12-02)
-  await expect(page.getByText("Click to upload or drag and drop")).toHaveCount(0);
+  await expect(page.getByText("Upload a receipt")).toHaveCount(0);
 });
 
 // the smallest PDF that opens: one empty page
@@ -393,7 +393,7 @@ for (const size of [
     // pdf.js drew the page from the app's own /pdfjs (no CDN)
     await expect(page.getByRole("img", { name: "slip.pdf — page 1 of 1" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Replace slip.pdf" })).toBeVisible();
-    await expect(page.getByText("Click to upload or drag and drop")).toHaveCount(0);
+    await expect(page.getByText("Upload a receipt")).toHaveCount(0);
     await expectNoHorizontalScroll(page);
     if (process.env.E2E_SHOTS)
       await page.screenshot({ path: `${process.env.E2E_SHOTS}/pc-receipt-pane-${size.width}.png` });
@@ -416,7 +416,7 @@ for (const size of [
     await expect(page.getByRole("button", { name: "Replace new.png" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Replace slip.pdf" })).toHaveCount(0);
     await expect(page.getByText(/^Document preview/)).toBeVisible();
-    await expect(page.getByText("Click to upload or drag and drop")).toHaveCount(0);
+    await expect(page.getByText("Upload a receipt")).toHaveCount(0);
     await expectNoHorizontalScroll(page);
   });
 }
@@ -662,7 +662,7 @@ test("the pencil opens Edit Expense filled in; Save sends only the changes and t
   );
   // the saved receipt in its row, and no box while it is attached (the owner, 2026-12-02)
   await expect(page.getByRole("button", { name: "Replace milk.png" })).toBeVisible();
-  await expect(page.getByText("Click to upload or drag and drop")).toHaveCount(0);
+  await expect(page.getByText("Upload a receipt")).toHaveCount(0);
   await expectNoHorizontalScroll(page);
 
   await page.getByRole("textbox", { name: /Expense Amount/ }).fill("99.90");
@@ -1023,11 +1023,11 @@ test("the receipt reader: the reading cat, then suggestions in the empty fields,
 
   const amount = page.getByRole("textbox", { name: /Expense Amount/ });
   await expect(amount).toHaveValue("48.80");
-  await expect(amount).toHaveAccessibleDescription("Amount suggested");
+  await expect(amount).toHaveAccessibleDescription("AI suggested. Please check.");
   await expect(page.getByRole("combobox", { name: /Suppliers/ })).toHaveValue("Wellcome");
   const account = page.getByRole("combobox", { name: /Account Code/ });
   await expect(account).toHaveValue("Printing & Stationery");
-  await expect(account).toHaveAccessibleDescription("Account code suggested — please check");
+  await expect(account).toHaveAccessibleDescription("AI suggested. Please check.");
   // the low band and the typed description: never overwritten
   await expect(page.getByRole("textbox", { name: "Description" })).toHaveValue("Taxi");
   await expect(
@@ -1094,10 +1094,9 @@ for (const size of [
     await expect(page.getByText(AI_CAUTION)).toHaveCount(0);
   });
 
-  // The user, 2026-11-23: "滬江 -> Wu Kong" - the receipt's own name beside a "similar" pick.
-  test(`a supplier picked as similar names what the receipt prints (${size.width}px)`, async ({
-    page,
-  }) => {
+  // The user, 2026-12-10: the line is "AI suggested. Please check." alone, even beside a "similar"
+  // pick whose name the receipt prints differently.
+  test(`a supplier picked as similar says the phrase alone (${size.width}px)`, async ({ page }) => {
     await page.setViewportSize(size);
     const read = {
       ...SUGGESTIONS,
@@ -1110,8 +1109,10 @@ for (const size of [
     await attachReceipt(page);
     const supplier = page.getByRole("combobox", { name: /Suppliers/ });
     await expect(supplier).toHaveValue("Wellcome");
-    const line = page.getByText('The receipt reads "惠康 超級市場 Central".', { exact: false });
-    await expect(line).toBeVisible();
+    await expect(supplier).toHaveAccessibleDescription("AI suggested. Please check.");
+    await expect(page.getByText(/The receipt reads "/)).toHaveCount(0);
+    const line = page.locator("#expense_contact_suggested");
+    await expect(line).toHaveText("AI suggested. Please check.");
     await expectNoHorizontalScroll(page);
     await line.scrollIntoViewIfNeeded();
     if (process.env.E2E_SHOTS)
@@ -1311,7 +1312,7 @@ for (const size of [
     await expect(amount).toHaveValue("96.82");
     expect(read).toContain('name="transaction_date"');
     await expect(amount).toHaveAccessibleDescription(
-      "Amount suggested. Converted from USD\u00a012.34 at 1 USD = 7.85 HKD (13 Nov 2026 rate).",
+      "AI suggested. Please check. USD\u00a012.34 converted at 1 USD = 7.85 HKD.",
     );
     const caution = page.getByText(AI_CAUTION, { exact: true });
     await expect(caution).toBeVisible();
@@ -1541,7 +1542,7 @@ test("an iPhone HEIC receipt is taken as it is and shown as a JPEG where the bro
     /^image\/jpeg,image\/png,application\/pdf,image\/heic/,
   );
   await expect(picker).not.toHaveAttribute("capture");
-  await expect(page.getByText("PDF, JPEG, PNG, HEIC (Max 10MB)")).toBeVisible();
+  await expect(page.getByText(/PDF, JPG, PNG, HEIC up to 10MB/)).toBeVisible();
   await picker.setInputFiles({ name: "IMG_2.HEIC", mimeType: "image/heic", buffer: HEIC });
   await expect(page.getByRole("button", { name: "Replace IMG_2.HEIC" })).toBeVisible();
   await expect(page.getByText("This photo can be viewed once it's saved.")).toBeVisible();

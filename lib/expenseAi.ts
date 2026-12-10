@@ -8,7 +8,7 @@
  *                and the company's allowance not used up    button), the reading cat in the drop zone; the card
  *                                                          stays usable. Used up: taken, not read, the reason shown
  *   Suggested    a value came back with `applied: true` -> filled in empty fields only, ringed, with
- *                "Amount suggested" ("... suggested — please check" for the medium band) and Clear
+ *                "AI suggested. Please check." (the user, 2026-12-10; every field, teal or orange) and Clear
  *   Confirmed    the person changes the field          -> the marking goes
  *   Blank        low band (`applied: false`)           -> never filled; at most a note offering it
  *   Unavailable  any failure                           -> nothing at all
@@ -121,23 +121,6 @@ export function readSupplier(values: EntryValues): NewSupplier | null {
 /** The form field Add/Save sends the read supplier's token in (`routes/expenses.py`). */
 export const NEW_SUPPLIER_TOKEN = "new_supplier_token";
 
-/**
- * Said with the supplier's suggested line when the receipt prints another name than the picked
- * contact's (the user, 2026-11-23: "滬江 -> Wu Kong" - a wrong "similar" pick is easy to spot);
- * null when they are the same.
- */
-export function readNameDetail(
-  readName: string | null | undefined,
-  supplier: string,
-): string | null {
-  const read = (readName ?? "").trim();
-  return read && !sameText(read, supplier) ? `The receipt reads "${read}".` : null;
-}
-
-/** Said with the supplier's suggested line while it is a new contact (the user, 2026-11-23). */
-export const NEW_SUPPLIER_DETAIL =
-  "It isn't in your contacts yet, so it's added when you save this expense.";
-
 /** A note under a field: the receipt reads something else (or, low band, might). Nothing moves without its button. */
 export type ReadNote = SharedReadNote<EntryValues>;
 
@@ -181,26 +164,12 @@ export const resetReaderLatch = () => RECEIPT_LATCH.reset();
 // ---------------------------------------------------------------------------------------------
 // The words (Flask's)
 
-const LABELS: Record<SuggestedField, string> = {
-  amount: "Amount",
-  supplier: "Supplier",
-  account: "Account code",
-  description: "Description",
-};
-
 export const FIELD_NAMES: Record<SuggestedField, string> = {
   amount: "amount",
   supplier: "supplier",
   account: "account",
   description: "description",
 };
-
-/** The line under a suggested field: medium is marked more strongly for checking. */
-export function suggestedText(field: SuggestedField, band: Band): string {
-  return band === "medium"
-    ? `${LABELS[field]} suggested — please check`
-    : `${LABELS[field]} suggested`;
-}
 
 /** Clear's accessible name. */
 export const CLEAR_LABEL = "Clear the suggested value for this field";
@@ -213,12 +182,6 @@ export const USE_LABEL = "Use the value from the receipt";
  * nothing filled, and the receipt stays. The description is not mandatory.
  */
 export const SEVERAL_RECEIPTS = severalDocuments("receipt");
-
-/** Said with the line under a field outlined to check (the user, 2026-11-25). An inferred description
- * may also be a summary of listed items, so the line asks for a check, never says the items are
- * missing (the user, 2026-11-25). */
-export const INFERRED_DETAIL = "Compare the description with the receipt.";
-export const INFERRED_ACCOUNT_DETAIL = "Chosen to match the description.";
 
 /** A required field a read left empty, or Add refused (Part 11: the issue, then the action). */
 export const MISSING_TEXT = {
@@ -418,8 +381,8 @@ export function withSuggestions(
   if (date && parts.length) parts.push(date);
 
   // The outlines (the user, 2026-11-25): red where the read left a field empty (a warning only -
-  // Add is never blocked by it), orange "Please check" on an inferred description and its account,
-  // and on a supplier not on the list.
+  // Add is never blocked by it), orange on an inferred description and its account. Every line says
+  // "AI suggested. Please check." (the user, 2026-12-10).
   const empty = (
     [
       ["amount", emptyText(values.amount)],
@@ -432,7 +395,8 @@ export function withSuggestions(
     .map(([field]) => field);
   const check: SuggestedField[] = [];
   if (s.description?.inferred) check.push("description", "account");
-  if (detectedName && filled.includes("supplier")) check.push("supplier");
+  // a supplier the company lacks is not "to check" (the user, 2026-12-10): it is created on Add, so
+  // its line is teal like any suggestion
 
   return outlined(
     { ...state, values, marks, notes, detectedName, announcement: parts.join(" ") },

@@ -12,7 +12,6 @@ import {
   readSupplier,
   resetReaderLatch,
   SEVERAL_RECEIPTS,
-  suggestedText,
   suggestionsOf,
   usedNote,
   withoutDetectedName,
@@ -91,8 +90,6 @@ describe("an answer on an empty card", () => {
     const next = withSuggestions(entryState(), answer("medium"), CTX);
     expect(next.values.amount).toBe("448.80");
     expect(next.marks.amount).toBe("medium");
-    expect(suggestedText("amount", "medium")).toBe("Amount suggested — please check");
-    expect(suggestedText("account", "high")).toBe("Account code suggested");
   });
 
   it("never fills the low band: the amount, supplier and account become notes, the description nothing", () => {
@@ -254,7 +251,7 @@ describe("the outlines after a read (the user, 2026-11-25)", () => {
     expect(outlineOf(next, "amount")).toBe("suggested");
   });
 
-  it("a supplier not on the list is outlined to check", () => {
+  it("a supplier not on the list is outlined like any suggestion, not to check (the user, 2026-12-10)", () => {
     const next = withSuggestions(
       entryState(),
       {
@@ -271,7 +268,7 @@ describe("the outlines after a read (the user, 2026-11-25)", () => {
       },
       CTX,
     );
-    expect(outlineOf(next, "supplier")).toBe("check");
+    expect(outlineOf(next, "supplier")).toBe("suggested");
     expect(outlineOf(next, "description")).toBe("suggested");
   });
 
