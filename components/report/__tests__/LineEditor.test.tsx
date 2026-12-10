@@ -165,38 +165,49 @@ describe("the receipt row: no save without a receipt (the user, 2026-11-25)", ()
   // the drop box shows only while there is no receipt (the owner, 2026-12-02)
   const dropBox = () => screen.queryByRole("button", { name: /Receipt\/Document/ });
 
-  // the owner, 2026-12-02: Replace (swap arrows) in place of ×; a receipt is never taken off
-  const replace = (name: string) => screen.getByRole("button", { name: `Replace ${name}` });
+  // the user, 2026-12-10: × (Remove) back in place of Replace
+  const remove = (name: string) => screen.getByRole("button", { name: `Remove ${name}` });
 
-  it("lists the saved receipt with Replace, no Remove and no drop box", async () => {
+  it("lists the saved receipt with ×, no Replace and no drop box", async () => {
     show();
 
-    expect(replace("paper.png")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
+    expect(remove("paper.png")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Replace/ })).toBeNull();
     expect(dropBox()).toBeNull();
     expect(await screen.findByRole("img", { name: "paper.png" })).toBeInTheDocument();
   });
 
-  it("Replace opens the picker; the new receipt takes the saved one's place and is sent", async () => {
+  it("× on the saved receipt takes it off the row and the preview; Save is refused until one is attached", async () => {
     api({ report_id: "r-1" });
-    const opened = vi.spyOn(HTMLInputElement.prototype, "click");
     const props = show();
+    expect(await screen.findByRole("img", { name: "paper.png" })).toBeInTheDocument();
 
-    await userEvent.click(replace("paper.png"));
-    expect(opened).toHaveBeenCalledTimes(1);
-    expect(opened.mock.contexts[0]).toBe(screen.getByLabelText("Choose a new receipt"));
-    opened.mockRestore();
+    await userEvent.click(remove("paper.png"));
+    expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
+    expect(screen.queryByRole("img", { name: "paper.png" })).toBeNull();
+    expect(dropBox()).toHaveFocus();
+    await save();
+    expect(screen.getByText(MISSING)).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
 
     await attach(png("new.png"));
-    expect(replace("new.png")).toBeInTheDocument();
+    expect(remove("new.png")).toBeInTheDocument();
     expect(dropBox()).toBeNull();
     await save();
-
     await waitFor(() => expect(props.onSaved).toHaveBeenCalled());
     expect((sentForms[0].get("receipt") as File).name).toBe("new.png");
   });
 
-  it("a refused Replace keeps the receipt in place and says why", async () => {
+  it("× on a new pick brings the saved receipt back", async () => {
+    show();
+
+    await attach(png("new.png"));
+    await userEvent.click(remove("new.png"));
+    expect(remove("paper.png")).toBeInTheDocument();
+    expect(dropBox()).toBeNull();
+  });
+
+  it("a refused pick keeps the receipt in place and says why", async () => {
     show();
 
     fireEvent.change(screen.getByLabelText("Choose a new receipt"), {
@@ -204,7 +215,7 @@ describe("the receipt row: no save without a receipt (the user, 2026-11-25)", ()
     });
 
     expect(screen.getByText("I can take PDF, JPEG, PNG, or HEIC files.")).toBeInTheDocument();
-    expect(replace("paper.png")).toBeInTheDocument();
+    expect(remove("paper.png")).toBeInTheDocument();
     expect(dropBox()).toBeNull();
   });
 
@@ -237,6 +248,6 @@ describe("the upload box on a line with no receipt", () => {
     show({ ...LINE, receipts: [] });
     const file = new File(["png"], "dropped.png", { type: "image/png" });
     fireEvent.drop(dropBox(), { dataTransfer: { files: [file], types: ["Files"] } });
-    expect(await screen.findByRole("button", { name: "Replace dropped.png" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Remove dropped.png" })).toBeInTheDocument();
   });
 });

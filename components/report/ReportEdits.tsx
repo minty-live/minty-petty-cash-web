@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 
 import { guardLeave, useLeaveGuard } from "@minty/shared/leaveGuard";
 import { UploadBox } from "@minty/shared/ui";
@@ -402,11 +410,13 @@ function withCurrent<T extends { id: string }>(list: T[], current: T | null): T[
  * like another of the day is DUP1's 409: `DuplicateDialog` asks, and Save anyway resends the same
  * changes with `confirm_duplicate=true`.
  *
- * The receipt sits in a row (`ReceiptRow`, as Bills lists an uploaded file) with Replace (swap
- * arrows; the owner, 2026-12-02 - in place of ×): the file picked takes the saved one's place, and
- * a refused or cancelled pick leaves what was there. A receipt is never taken off. An old line that
- * never had one shows the box, and Save is refused with `RECEIPT_MISSING` until one is attached. The
- * API keeps the saved receipt unless another is sent, so nothing is lost until a new one is saved.
+ * The receipt sits in a row (`ReceiptRow`, as Bills lists an uploaded file) with × (the user,
+ * 2026-12-10 - back in place of the owner's Replace of 2026-12-02): on a new pick it takes it off
+ * and the saved receipt comes back; on the saved one it takes that off too (and out of the preview
+ * above), and the box comes back with the focus. A refused or cancelled pick leaves what was there.
+ * No line is saved without a receipt: Save is refused with `RECEIPT_MISSING` until one is attached -
+ * also on an old line that never had one. The API keeps the saved receipt unless another is sent,
+ * so nothing is lost until a new one is saved.
  */
 export function LineEditor({
   report,
@@ -433,7 +443,21 @@ export function LineEditor({
   const [accountId, setAccountId] = useState(line.account?.id ?? "");
   const [receipt, setReceipt] = useState<File | null>(null);
   const [receiptRefused, setReceiptRefused] = useState<string | null>(null);
-  const saved = line.receipts[0] ?? null;
+  // the saved receipt's ×: gone from the row and the preview until saved
+  const [savedRemoved, setSavedRemoved] = useState(false);
+  const saved = savedRemoved ? null : (line.receipts[0] ?? null);
+  // one identity per state: the preview above reads its receipts by this line's identity
+  const shownLine = useMemo(
+    () => (savedRemoved ? { ...line, receipts: [] } : line),
+    [line, savedRemoved],
+  );
+  // set by × when no receipt is left: the box comes back on the next render with the focus
+  const focusBox = useRef(false);
+  useEffect(() => {
+    if (!focusBox.current || !receiptBox.current) return;
+    focusBox.current = false;
+    receiptBox.current.focus();
+  });
   const [refused, setRefused] = useState<{ field: LineField; message: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [duplicate, setDuplicate] = useState<{ warning: DuplicateWarning; form: FormData } | null>(
@@ -466,8 +490,15 @@ export function LineEditor({
     const problem = editReceiptProblem(file);
     setRefused(null);
     setReceiptRefused(problem);
-    // a refused pick leaves the receipt in place (the owner, 2026-12-02: Replace never takes it off)
+    // a refused pick leaves the receipt in place
     if (!problem) setReceipt(file);
+  }
+
+  function removeReceipt() {
+    focusBox.current = !(receipt && saved);
+    if (receipt) setReceipt(null);
+    else setSavedRemoved(true);
+    setReceiptRefused(null);
   }
 
   async function save(event: FormEvent) {
@@ -608,10 +639,7 @@ export function LineEditor({
           Receipt/Document
         </span>
         {receipt || saved ? (
-          <ReceiptRow
-            name={receipt?.name ?? saved?.name ?? ""}
-            onReplace={() => fileInput.current?.click()}
-          />
+          <ReceiptRow name={receipt?.name ?? saved?.name ?? ""} onRemove={removeReceipt} />
         ) : (
           // only while there is no receipt (the owner, 2026-12-02); the shared upload box (the
           // user's design, 2026-12-10) - no reader here, so no Minty sentence
@@ -658,7 +686,7 @@ export function LineEditor({
   return (
     <>
       <ExpenseDetailsModal
-        line={line}
+        line={shownLine}
         code={report.currency_code}
         // Close with changes asks "Leave without saving?" (owner, 2026-11-17; Flask discarded them)
         onClose={() => guardLeave(onClose)}

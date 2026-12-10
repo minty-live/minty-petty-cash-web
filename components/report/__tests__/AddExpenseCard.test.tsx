@@ -187,7 +187,7 @@ describe("the company's AI allowance", () => {
     const calls = api({ suggestions: SUGGESTIONS, reason: null });
     show({ reader: { ...OPEN, percent_left: 0, blocked: true } });
     await attach(png());
-    expect(screen.getByRole("button", { name: "Replace taxi.png" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove taxi.png" })).toBeInTheDocument();
     expect(dropBox()).toBeNull();
     expect(
       screen.getByText("Your entity has used its AI allowance. Fill in the details yourself."),
@@ -410,7 +410,7 @@ describe("the receipt reader in Add New Expense", () => {
     const calls = api({ suggestions: SUGGESTIONS, reason: null });
     show({ reader: { enabled: false } });
     await attach(png());
-    expect(screen.getByRole("button", { name: "Replace taxi.png" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove taxi.png" })).toBeInTheDocument();
     expect(dropBox()).toBeNull();
     expect(calls.reads).toHaveLength(0);
   });
@@ -493,7 +493,7 @@ describe("the receipt reader in Add New Expense", () => {
     expect(document.querySelector("video")).not.toBeNull();
     // the user, 2026-12-07: Minty scans in the preview's place, and the attachment field is hidden
     expect(screen.queryByTestId("file-preview-scroll")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Replace taxi.png" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove taxi.png" })).toBeNull();
     expect(dropBox()).toBeNull();
     await userEvent.type(description(), "Taxi");
     answer({ suggestions: SUGGESTIONS, reason: null });
@@ -502,7 +502,7 @@ describe("the receipt reader in Add New Expense", () => {
     expect(screen.getByTestId("file-preview-scroll")).toBeInTheDocument(); // the preview is back
     // no box after it either: a receipt is attached (the owner, 2026-12-02)
     expect(dropBox()).toBeNull();
-    expect(screen.getByRole("button", { name: "Replace taxi.png" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove taxi.png" })).toBeInTheDocument();
     // typed while it read: never overwritten
     expect(description()).toHaveValue("Taxi");
     expect(amount()).toHaveValue("48.80");
@@ -880,7 +880,7 @@ describe("Edit Expense (the add card on a saved draft line)", () => {
     expect(description()).toHaveValue("Milk");
     expect(supplier()).toHaveValue("Wellcome");
     expect(account()).toHaveValue("General Expenses");
-    expect(screen.getByRole("button", { name: "Replace milk.png" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove milk.png" })).toBeInTheDocument();
     expect(dropBox()).toBeNull(); // a saved receipt is attached: no box (the owner, 2026-12-02)
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
   });
@@ -1289,7 +1289,7 @@ describe("an iPhone HEIC receipt (the user, 2026-11-24)", () => {
     fireEvent.error(screen.getByRole("img", { name: "IMG_1.HEIC" }));
 
     expect(screen.queryByRole("img", { name: "IMG_1.HEIC" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Replace IMG_1.HEIC" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove IMG_1.HEIC" })).toBeTruthy();
     expect(screen.getByText("This photo can be viewed once it's saved.")).toBeTruthy();
   });
 });
@@ -1319,7 +1319,7 @@ describe("the receipt's preview, as Bills previews an attachment (the user, 2026
 
     expect(screen.getByText(/^Document preview/)).toHaveTextContent("Document preview • 3 B");
     expect(screen.getByRole("img", { name: "taxi.png" }).getAttribute("src")).toMatch(/^blob:/);
-    expect(screen.getByRole("button", { name: "Replace taxi.png" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove taxi.png" })).toBeInTheDocument();
   });
 
   it("draws a picked PDF's pages, not only its name", async () => {
@@ -1366,39 +1366,42 @@ describe("the receipt's preview, as Bills previews an attachment (the user, 2026
     expect(screen.queryByRole("img", { name: "milk.png" })).toBeNull();
   });
 
-  // the owner, 2026-12-02: Replace (swap arrows) in place of ×, and the box only before the first receipt
-  const replace = (name: string) => screen.getByRole("button", { name: `Replace ${name}` });
+  // the user, 2026-12-10: × (Remove) back in place of Replace; the box shows only while there is no receipt
+  const remove = (name: string) => screen.getByRole("button", { name: `Remove ${name}` });
 
-  it("hides the drop box once a receipt is attached, for good: no way to take it off", async () => {
+  it("hides the drop box while a receipt is attached; the row has × and no Replace", async () => {
     show({ reader: { enabled: false } });
     expect(dropBox()).toBeInTheDocument();
 
     await attach(png("taxi.png"));
     expect(dropBox()).toBeNull();
-    expect(screen.queryByText(/Uploaded/)).toBeNull();
-    expect(screen.queryByText("Click to change files")).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
-    expect(replace("taxi.png")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Replace/ })).toBeNull();
+    expect(remove("taxi.png")).toBeInTheDocument();
   });
 
-  it("Replace opens the picker, and the file picked takes the old one's place", async () => {
-    const opened = vi.spyOn(HTMLInputElement.prototype, "click");
+  it("× takes the receipt off: the box comes back with the focus, and Add is refused until one is attached", async () => {
+    const calls = api(READER_OFF_ANSWER);
     show({ reader: { enabled: false } });
     await attach(png("taxi.png"));
 
-    await userEvent.click(replace("taxi.png"));
-    expect(opened).toHaveBeenCalledTimes(1);
-    expect(opened.mock.contexts[0]).toBe(screen.getByTestId("expense_files"));
-    opened.mockRestore();
+    await userEvent.click(remove("taxi.png"));
+    expect(screen.queryByRole("img", { name: "taxi.png" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
+    expect(dropBox()).toHaveFocus();
+
+    await userEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(
+      screen.getByText("The receipt is still missing. Attach a receipt to continue."),
+    ).toBeInTheDocument();
+    expect(calls.adds).toEqual([]);
 
     await attach(png("other.png"));
     expect(screen.getByRole("img", { name: "other.png" })).toBeInTheDocument();
-    expect(screen.queryByRole("img", { name: "taxi.png" })).toBeNull();
-    expect(replace("other.png")).toBeInTheDocument();
+    expect(remove("other.png")).toBeInTheDocument();
     expect(dropBox()).toBeNull();
   });
 
-  it("a refused Replace keeps the receipt in place and says why", async () => {
+  it("a refused pick keeps the receipt in place and says why", async () => {
     show({ reader: { enabled: false } });
     await attach(png("taxi.png"));
 
@@ -1409,36 +1412,48 @@ describe("the receipt's preview, as Bills previews an attachment (the user, 2026
     expect(
       await screen.findByText("I can take PDF, JPEG, PNG, or HEIC files."),
     ).toBeInTheDocument();
-    expect(replace("taxi.png")).toBeInTheDocument();
+    expect(remove("taxi.png")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "taxi.png" })).toBeInTheDocument();
     expect(dropBox()).toBeNull();
   });
 
-  it("a replaced receipt's suggestions go with it, and the new one is read", async () => {
+  it("a removed receipt's suggestions go with it; the next one is read", async () => {
     const calls = api({ suggestions: SUGGESTIONS }, () => new Promise(() => undefined));
     show();
     await attachAndRead(png("taxi.png"));
     await waitFor(() => expect(amount()).toHaveValue("48.80"));
 
-    await attach(png("other.png"));
-
+    await userEvent.click(remove("taxi.png"));
     expect(amount()).toHaveValue("");
+
+    await attach(png("other.png"));
     await waitFor(() => expect(calls.reads).toHaveLength(2));
   });
 
-  it("Edit Expense: the saved receipt has Replace and no box; the new pick is sent on Save", async () => {
+  it("Edit Expense: × on a new pick brings the saved receipt back; the saved one goes on its own ×", async () => {
     const calls = api(READER_OFF_ANSWER);
     const props = show({ line: MILK_LINE });
     expect(await screen.findByRole("img", { name: "milk.png" })).toBeInTheDocument();
-    expect(replace("milk.png")).toBeInTheDocument();
+    expect(remove("milk.png")).toBeInTheDocument();
     expect(dropBox()).toBeNull();
 
     await attach(png("new.png"));
-    expect(screen.getByRole("img", { name: "new.png" })).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: "milk.png" })).toBeNull();
-    expect(replace("new.png")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(remove("new.png"));
+    expect(await screen.findByRole("img", { name: "milk.png" })).toBeInTheDocument();
+    expect(remove("milk.png")).toBeInTheDocument();
 
+    await userEvent.click(remove("milk.png"));
+    expect(screen.queryByRole("img", { name: "milk.png" })).toBeNull();
+    expect(dropBox()).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      screen.getByText("The receipt is still missing. Attach a receipt to continue."),
+    ).toBeInTheDocument();
+    expect(calls.edits).toEqual([]);
+
+    await attach(png("new.png"));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(props.onSaved).toHaveBeenCalled());
     expect((calls.edits[0].form.get("receipt") as File).name).toBe("new.png");
   });

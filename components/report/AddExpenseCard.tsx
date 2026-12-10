@@ -307,9 +307,10 @@ export function AddExpenseCard(props: AddExpenseProps) {
   const pickedRef = useRef<Picked | null>(picked);
   useEffect(() => () => revoke(pickedRef.current), []);
   const file = picked?.file ?? null;
-  // Edit Expense: the saved receipt, read for its preview while no other file is picked; Replace
-  // swaps it, nothing takes it off (the owner, 2026-12-02)
-  const savedReceipt = line?.receipts[0] ?? null;
+  // Edit Expense: the saved receipt, read for its preview while no other file is picked; its row's
+  // × takes it off, and Save is then refused until one is attached (the user, 2026-12-10)
+  const [savedRemoved, setSavedRemoved] = useState(false);
+  const savedReceipt = savedRemoved ? null : (line?.receipts[0] ?? null);
   const savedUrls = useReceiptUrls(line);
   const savedGot = savedReceipt ? savedUrls[savedReceipt.id] : undefined;
   // the free photo check on every receipt picked or restored, kept with the file it is about
@@ -676,6 +677,7 @@ export function AddExpenseCard(props: AddExpenseProps) {
         busy={reader.reading ? <ReadingInPreview status={readerStatus} /> : null}
         // the second way into a read (the user, 2026-12-07): the box's own picker, on its title line
         readerStatus={readerStatus}
+        onRemoveKept={() => setSavedRemoved(true)}
         onFile={(f) => {
           revoke(pickedRef.current);
           const next = f ? { file: f, url: URL.createObjectURL(f) } : null;
@@ -1252,9 +1254,10 @@ export const RECEIPT_MINTY_TEXT =
  * Bills' Add Payment previews an attachment (the user, 2026-11-24; `@minty/shared/filePreview`):
  * its name and size, the photo or every PDF page drawn in a grey pane, and View full in the
  * pane's corner opening it full screen on this page. Under the pane the file sits in a row
- * (`ReceiptRow`, as Bills lists an uploaded file) with Replace (swap arrows; the owner,
- * 2026-12-02 - in place of ×): it opens the picker, and the file picked takes the old one's place;
- * a refused or cancelled pick leaves the receipt as it was. A receipt is never taken off. Add / Save
+ * (`ReceiptRow`, as Bills lists an uploaded file) with × (the user, 2026-12-10 - back in place of
+ * the owner's Replace of 2026-12-02): on a picked file it takes it off (Edit Expense's saved receipt
+ * comes back), on the saved receipt it calls `onRemoveKept`; the box comes back with the focus. A
+ * refused or cancelled pick leaves the receipt as it was. Add / Save
  * are refused with `RECEIPT_MISSING` under the box while there is none. Edit Expense previews the
  * saved receipt (`saved`) until another is picked. `children` sit right under the box (the receipt
  * reader's "Reading the receipt…", where Flask put it).
@@ -1264,6 +1267,7 @@ function ReceiptDrop({
   kept = null,
   saved,
   invalid,
+  onRemoveKept,
   onFile,
   busy = null,
   readerStatus,
@@ -1280,13 +1284,23 @@ function ReceiptDrop({
   /** Edit Expense: the saved receipt once read (`useReceiptUrls`), for its preview. */
   saved?: { item: AttachmentPreviewItem | null; failed: boolean } | null;
   invalid: boolean;
-  onFile: (file: File) => void;
+  /** Edit Expense: the saved receipt's ×. */
+  onRemoveKept?: () => void;
+  onFile: (file: File | null) => void;
   /** The reader's status: while it can read, the box says what Minty does, with Beta (2026-12-10). */
   readerStatus?: ReaderStatus | null;
   children?: ReactNode;
 }) {
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  // set by ×: the box comes back on the next render, and the keyboard goes to it
+  const focusBox = useRef(false);
+  useEffect(() => {
+    if (!focusBox.current || !box.current) return;
+    focusBox.current = false;
+    box.current.focus();
+  });
   const [viewing, setViewing] = useState(false);
   const file = picked?.file ?? null;
   // the box is drawn only while there is no receipt (the owner, 2026-12-02)
@@ -1301,7 +1315,7 @@ function ReceiptDrop({
     if (files.length === 0) return; // the picker was cancelled: the file stays
     const problem = receiptProblem(files, how);
     if (problem) {
-      // the receipt in place stays (the owner, 2026-12-02: Replace never leaves an expense without one)
+      // a refused pick or drop leaves the receipt in place
       toast(problem, "error");
       return;
     }
@@ -1310,6 +1324,12 @@ function ReceiptDrop({
 
   // the row's file: the picked one, else Edit Expense's saved one
   const rowName = file?.name ?? kept;
+  function remove() {
+    // the box comes back only when no receipt is left (a picked file's × brings the saved one back)
+    focusBox.current = !(file && kept);
+    if (file) onFile(null);
+    else onRemoveKept?.();
+  }
 
   const picker = (
     <input
@@ -1351,7 +1371,7 @@ function ReceiptDrop({
       ) : null}
       {/* the attachment field is hidden while Minty scans (the user, 2026-12-07) */}
       {rowName && !busy ? (
-        <ReceiptRow name={rowName} onReplace={() => input.current?.click()} />
+        <ReceiptRow name={rowName} onRemove={file || onRemoveKept ? remove : undefined} />
       ) : null}
       {busy || attached ? (
         // scanning, or a receipt is attached: no box; the picker stays in the page (the reader
@@ -1359,6 +1379,7 @@ function ReceiptDrop({
         picker
       ) : (
         <UploadBox
+          boxRef={box}
           title="Upload a receipt"
           mintyText={
             readerStatus !== undefined && canReadNow(readerStatus) ? RECEIPT_MINTY_TEXT : null

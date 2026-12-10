@@ -4,12 +4,12 @@ import { fileIconInfo, requireFilePreviewHost } from "@/lib/filePreview";
 
 /**
  * A receipt as a file row, as Bills' Add Payment lists an uploaded file (the user, 2026-11-25):
- * its icon and name, and Replace (swap arrows, "Replace <name>", 44px) when `onReplace` is given -
- * the owner, 2026-12-02: a receipt is swapped, never taken off, so the upload box shows only before
- * an expense's first receipt. Add New Expense, Edit Expense and Edit Details draw it for the picked
- * file, else the saved one.
+ * its icon and name, and × ("Remove <name>", 44px) when `onRemove` is given - the user, 2026-12-10,
+ * in place of the owner's Replace of 2026-12-02. Add New Expense, Edit Expense and Edit Details draw
+ * it for the picked file, else the saved one; the upload box shows only while there is no receipt,
+ * so after × it comes back, and Add / Save are refused (`RECEIPT_MISSING`) until one is attached.
  */
-export function ReceiptRow({ name, onReplace }: { name: string; onReplace?: () => void }) {
+export function ReceiptRow({ name, onRemove }: { name: string; onRemove?: () => void }) {
   const { icon, iconClass } = fileIconInfo(name);
   const iconFont = requireFilePreviewHost().iconClass;
   return (
@@ -20,16 +20,16 @@ export function ReceiptRow({ name, onReplace }: { name: string; onReplace?: () =
       <span className="min-w-0 flex-1 text-sm leading-snug text-text-primary [overflow-wrap:anywhere]">
         {name}
       </span>
-      {onReplace ? (
+      {onRemove ? (
         <button
           type="button"
-          aria-label={`Replace ${name}`}
-          title="Replace"
-          onClick={onReplace}
+          aria-label={`Remove ${name}`}
+          title="Remove"
+          onClick={onRemove}
           className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-flask-md text-text-muted transition-colors hover:bg-state-hover hover:text-text-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
         >
           <span className={iconFont} aria-hidden>
-            swap_horiz
+            close
           </span>
         </button>
       ) : null}

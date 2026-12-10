@@ -362,7 +362,7 @@ test("a receipt that is not a PDF, JPEG or PNG is refused in Flask's words", asy
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4"),
   });
-  await expect(page.getByRole("button", { name: "Replace scan.pdf" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove scan.pdf" })).toBeVisible();
   // the box is gone while a receipt is attached (the owner, 2026-12-02)
   await expect(page.getByText("Upload a receipt")).toHaveCount(0);
 });
@@ -392,7 +392,7 @@ for (const size of [
     await expect(page.getByText(/^Document preview/)).toBeVisible();
     // pdf.js drew the page from the app's own /pdfjs (no CDN)
     await expect(page.getByRole("img", { name: "slip.pdf — page 1 of 1" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Replace slip.pdf" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove slip.pdf" })).toBeVisible();
     await expect(page.getByText("Upload a receipt")).toHaveCount(0);
     await expectNoHorizontalScroll(page);
     if (process.env.E2E_SHOTS)
@@ -408,13 +408,17 @@ for (const size of [
     await expect(viewer).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Add New Expense" })).toBeVisible();
 
-    // the row under the pane: Replace (swap arrows) opens the picker and the new file takes the
-    // old one's place - nothing takes a receipt off (the owner, 2026-12-02)
-    const chooser = page.waitForEvent("filechooser");
-    await page.getByRole("button", { name: "Replace slip.pdf" }).click();
-    await (await chooser).setFiles({ name: "new.png", mimeType: "image/png", buffer: PNG });
-    await expect(page.getByRole("button", { name: "Replace new.png" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Replace slip.pdf" })).toHaveCount(0);
+    // the row under the pane: × takes the receipt off and the box comes back (the user,
+    // 2026-12-10 - in place of the owner's Replace of 2026-12-02); the next pick takes its place
+    await page.getByRole("button", { name: "Remove slip.pdf" }).click();
+    await expect(page.getByText(/^Document preview/)).toHaveCount(0);
+    await expect(page.getByText("Upload a receipt")).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await page
+      .getByTestId("expense_files")
+      .setInputFiles({ name: "new.png", mimeType: "image/png", buffer: PNG });
+    await expect(page.getByRole("button", { name: "Remove new.png" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove slip.pdf" })).toHaveCount(0);
     await expect(page.getByText(/^Document preview/)).toBeVisible();
     await expect(page.getByText("Upload a receipt")).toHaveCount(0);
     await expectNoHorizontalScroll(page);
@@ -661,7 +665,7 @@ test("the pencil opens Edit Expense filled in; Save sends only the changes and t
     "General Expenses",
   );
   // the saved receipt in its row, and no box while it is attached (the owner, 2026-12-02)
-  await expect(page.getByRole("button", { name: "Replace milk.png" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove milk.png" })).toBeVisible();
   await expect(page.getByText("Upload a receipt")).toHaveCount(0);
   await expectNoHorizontalScroll(page);
 
@@ -1410,7 +1414,7 @@ test("a reader switched off since the page loaded says nothing and is not offere
   await expect(page.getByText("Minty is reading your receipt…")).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: /Expense Amount/ })).toHaveValue("");
   await attachReceipt(page, "two.png");
-  await expect(page.getByRole("button", { name: "Replace two.png" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove two.png" })).toBeVisible();
   await expect(readButton(page)).toHaveCount(0);
   expect(reads).toBe(1);
 });
@@ -1492,7 +1496,7 @@ test("the company's AI allowance: nothing shown while there is room; used up, a 
   await expect(page.getByText(usedUp)).toBeVisible();
   // a new receipt is taken, not read, the reason still beside it
   await attachReceipt(page, "second.png");
-  await expect(page.getByRole("button", { name: "Replace second.png" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove second.png" })).toBeVisible();
   await expect(page.getByText(usedUp)).toBeVisible();
   expect(reads).toHaveLength(1);
   await page.screenshot({
@@ -1544,7 +1548,7 @@ test("an iPhone HEIC receipt is taken as it is and shown as a JPEG where the bro
   await expect(picker).not.toHaveAttribute("capture");
   await expect(page.getByText(/PDF, JPG, PNG, HEIC up to 10MB/)).toBeVisible();
   await picker.setInputFiles({ name: "IMG_2.HEIC", mimeType: "image/heic", buffer: HEIC });
-  await expect(page.getByRole("button", { name: "Replace IMG_2.HEIC" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove IMG_2.HEIC" })).toBeVisible();
   await expect(page.getByText("This photo can be viewed once it's saved.")).toBeVisible();
   await expect(toast(page, /I can take/)).toHaveCount(0);
   await expectNoHorizontalScroll(page);
@@ -1587,12 +1591,12 @@ test("Minty scans in the preview's place for at least 3 seconds, then the fields
   await attachReceipt(page);
   const scan = page.getByRole("status").filter({ hasText: "Minty is reading your receipt…" });
   await expect(scan).toBeVisible();
-  await expect(page.getByRole("button", { name: "Replace taxi.png" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Remove taxi.png" })).toHaveCount(0);
   await expect(page.getByTestId("file-preview-scroll")).toHaveCount(0);
   const amount = page.getByRole("textbox", { name: /Expense Amount/ });
   await expect(amount).toHaveValue("48.80", { timeout: 8000 });
   expect(Date.now() - started).toBeGreaterThanOrEqual(3000);
   await expect(scan).toHaveCount(0);
   await expect(page.getByTestId("file-preview-scroll")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Replace taxi.png" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove taxi.png" })).toBeVisible();
 });
