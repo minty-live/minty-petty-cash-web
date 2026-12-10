@@ -384,69 +384,6 @@ describe("confirming the reader's suggestions", () => {
   });
 });
 
-// The user, 2026-12-07: two ways into a read - attach in the box (read at once), or press
-// "Read with Minty", which opens the same file picker.
-describe("Read with Minty", () => {
-  const readButton = () => screen.queryByRole("button", { name: "Read with Minty" });
-  const picker = () => screen.getByTestId("expense_files") as HTMLInputElement;
-
-  it("sits on the receipt's title line and opens the file picker", async () => {
-    api({ suggestions: SUGGESTIONS, reason: null });
-    show();
-    const opened = vi.spyOn(picker(), "click");
-    const button = readButton();
-    expect(button).not.toBeNull();
-    expect(button).toHaveAttribute("type", "button");
-    await userEvent.click(button!);
-    expect(opened).toHaveBeenCalledTimes(1);
-  });
-
-  it("a receipt picked through it is attached and read once", async () => {
-    const calls = api({ suggestions: SUGGESTIONS, reason: null });
-    show();
-    await userEvent.click(readButton()!);
-    await attach(png());
-    await waitFor(() => expect(amount()).toHaveValue("48.80"));
-    expect(calls.reads).toHaveLength(1);
-  });
-
-  it("with a receipt attached it still asks for a file: the new one replaces it and is read", async () => {
-    const calls = api({ suggestions: SUGGESTIONS, reason: null });
-    show();
-    await attach(png());
-    await waitFor(() => expect(amount()).toHaveValue("48.80"));
-    const opened = vi.spyOn(picker(), "click");
-    await userEvent.click(readButton()!);
-    expect(opened).toHaveBeenCalledTimes(1);
-    await attach(png("lunch.png"));
-    expect(screen.getByRole("button", { name: "Replace lunch.png" })).toBeInTheDocument();
-    await waitFor(() => expect(calls.reads).toHaveLength(2));
-  });
-
-  it("is not there with the reader switched off", () => {
-    api(READER_OFF_ANSWER);
-    show({ reader: { enabled: false } });
-    expect(readButton()).toBeNull();
-  });
-
-  it("is disabled once the allowance is used up, with the reason beside it", () => {
-    api({ suggestions: SUGGESTIONS, reason: null });
-    show({ reader: { ...OPEN, percent_left: 0, blocked: true } });
-    expect(readButton()).toBeDisabled();
-    expect(readButton()).toHaveAccessibleDescription(/used its AI allowance/);
-  });
-
-  it("is disabled while a receipt is being read", async () => {
-    let answer: (v: unknown) => void = () => undefined;
-    api(() => new Promise((resolve) => (answer = resolve)));
-    show();
-    await attach(png());
-    await waitFor(() => expect(readButton()).toBeDisabled());
-    answer({ suggestions: SUGGESTIONS, reason: null });
-    await waitFor(() => expect(readButton()).toBeEnabled());
-  });
-});
-
 describe("the receipt reader in Add New Expense", () => {
   // The user, 2026-11-26: a receipt is read as soon as it is attached - no "Read receipt" button.
   it("attaching a receipt reads it once, with no button to press", async () => {
@@ -558,7 +495,6 @@ describe("the receipt reader in Add New Expense", () => {
     expect(screen.queryByTestId("file-preview-scroll")).toBeNull();
     expect(screen.queryByRole("button", { name: "Replace taxi.png" })).toBeNull();
     expect(dropBox()).toBeNull();
-    expect(screen.getByRole("button", { name: "Read with Minty" })).toBeDisabled();
     await userEvent.type(description(), "Taxi");
     answer({ suggestions: SUGGESTIONS, reason: null });
     await waitFor(() => expect(screen.queryByText("Minty is reading your receipt…")).toBeNull());
@@ -1546,7 +1482,8 @@ describe("the receipt's preview, as Bills previews an attachment (the user, 2026
 });
 
 // The user's design, 2026-12-10: the shared upload box says what Minty does only while a receipt
-// attached now would be read; "Read with Minty" stays on the title line.
+// attached now would be read, with Beta after its title; the "Read with Minty" button went the same
+// day (attaching in the box already reads).
 describe("the upload box", () => {
   const MINTY = "Minty reads it and fills in the amount, supplier and account code for you.";
   const box = () => screen.getByRole("button", { name: /Receipt\/Document/ });
@@ -1556,6 +1493,8 @@ describe("the upload box", () => {
     show();
     expect(within(box()).getByText("Upload a receipt")).toBeInTheDocument();
     expect(within(box()).getByText(MINTY)).toBeInTheDocument();
+    expect(within(box()).getByText("Beta")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Read with Minty" })).toBeNull();
     expect(box()).toHaveAccessibleDescription(
       "Browse files or drag and drop · PDF, JPG, PNG, HEIC up to 10MB",
     );
@@ -1569,6 +1508,14 @@ describe("the upload box", () => {
     show({ reader });
     expect(within(box()).getByText("Upload a receipt")).toBeInTheDocument();
     expect(screen.queryByText(MINTY)).toBeNull();
+    expect(within(box()).queryByText("Beta")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Read with Minty" })).toBeNull();
+  });
+
+  it("used up: the reason is said under the box", () => {
+    api({ suggestions: SUGGESTIONS, reason: null });
+    show({ reader: { ...OPEN, percent_left: 0, blocked: true } });
+    expect(screen.getByText(/used its AI allowance/)).toBeInTheDocument();
   });
 
   it("a click opens the file picker", async () => {

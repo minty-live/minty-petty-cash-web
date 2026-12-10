@@ -4,8 +4,8 @@
  * The receipt reader in Add New Expense, drawn as Flask's classic page drew it
  * (`static/js/expense_ai.js`, Minty `351e942`): the read itself (`POST /reports/expenses/extract`)
  * and the pieces the card draws around its fields. The user, 2026-11-26: a receipt is read as soon
- * as it is attached (the owner's "Read receipt" press of 2026-11-18 went; since 2026-12-07 "Read
- * with Minty" on the title line opens the same picker - `ReadWithMinty`), with Minty scanning in
+ * as it is attached (the owner's "Read receipt" press of 2026-11-18 went, and 2026-12-07's "Read
+ * with Minty" button on the title line went 2026-12-10: the box says Beta instead), with Minty scanning in
  * the preview's place for at least 3 s (2026-12-07); a failed read says why, with Try again (twice) and Fill in
  * manually; nothing about how much allowance is left, only the reason once it is used up (the
  * receipt is then taken but not read). Also the line under a suggested field with Clear and the
@@ -21,7 +21,6 @@ import {
   AllowanceNote,
   AI_SUGGESTED_CHECK,
   canRead,
-  ReadButton,
   ReaderNote,
   ReadFailedNotice,
   readFailureText,
@@ -102,42 +101,11 @@ export function ReaderBlockedNote({ status }: { status: ReaderStatus | null }) {
 
 /**
  * Whether a receipt attached now would be read: the reader is switched on, not latched off for the
- * session, and the allowance is not used up. "Read with Minty" is offered while it is switched on;
- * the upload box says what Minty does only while this holds (the user's design, 2026-12-10).
+ * session, and the allowance is not used up. The upload box says what Minty does (with Beta and the
+ * twinkling sparkle) only while this holds (the user's design, 2026-12-10).
  */
 export function canReadNow(status: ReaderStatus | null): boolean {
   return canRead(status) && !readerOff();
-}
-
-/** The second way into a read (the user, 2026-12-07), beside attaching in the box. */
-export const READ_WITH_MINTY = "Read with Minty";
-
-/**
- * "Read with Minty" on the receipt's title line (the user, 2026-12-07): it opens the box's own file
- * picker (`onPick`), so a receipt picked through it is attached - replacing one already there - and
- * read at once, as one picked in the box is. Not drawn while the reader is off or its status is not
- * known yet; disabled while a read runs, and once the allowance is used up with the reason
- * (`ReaderBlockedNote`) as its description.
- */
-export function ReadWithMinty({
-  status,
-  reading,
-  onPick,
-}: {
-  status: ReaderStatus | null;
-  reading: boolean;
-  onPick: () => void;
-}) {
-  if (!status?.enabled || readerOff()) return null;
-  const blocked = Boolean(status.blocked);
-  return (
-    <ReadButton
-      label={READ_WITH_MINTY}
-      onClick={onPick}
-      disabled={blocked || reading}
-      describedBy={blocked ? ALLOWANCE_ID : undefined}
-    />
-  );
 }
 
 /**

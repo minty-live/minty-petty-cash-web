@@ -27,7 +27,6 @@ import {
   ReadFailed,
   ReaderBlockedNote,
   ReadingInPreview,
-  ReadWithMinty,
   ReceiptNote,
   SuggestedLine,
   useReceiptReader,
@@ -676,7 +675,7 @@ export function AddExpenseCard(props: AddExpenseProps) {
         // Minty scanning in the preview's place while it reads (the user, 2026-12-07)
         busy={reader.reading ? <ReadingInPreview status={readerStatus} /> : null}
         // the second way into a read (the user, 2026-12-07): the box's own picker, on its title line
-        reader={{ status: readerStatus, reading: reader.reading }}
+        readerStatus={readerStatus}
         onFile={(f) => {
           revoke(pickedRef.current);
           const next = f ? { file: f, url: URL.createObjectURL(f) } : null;
@@ -1267,7 +1266,7 @@ function ReceiptDrop({
   invalid,
   onFile,
   busy = null,
-  reader,
+  readerStatus,
   children,
 }: {
   /**
@@ -1282,8 +1281,8 @@ function ReceiptDrop({
   saved?: { item: AttachmentPreviewItem | null; failed: boolean } | null;
   invalid: boolean;
   onFile: (file: File) => void;
-  /** The reader, for "Read with Minty" at the end of the title line (it opens this box's picker). */
-  reader?: { status: ReaderStatus | null; reading: boolean };
+  /** The reader's status: while it can read, the box says what Minty does, with Beta (2026-12-10). */
+  readerStatus?: ReaderStatus | null;
   children?: ReactNode;
 }) {
   const toast = useToast();
@@ -1329,18 +1328,10 @@ function ReceiptDrop({
 
   return (
     <div className="mb-6">
-      {/* the title and "Read with Minty" share a line; on a narrow phone the button wraps under it */}
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div className="mb-2">
         <span id="receipt_label" className="block text-sm font-medium text-flask-gray-700">
           Receipt/Document <Star />
         </span>
-        {reader ? (
-          <ReadWithMinty
-            status={reader.status}
-            reading={reader.reading}
-            onPick={() => input.current?.click()}
-          />
-        ) : null}
       </div>
       {busy ? (
         // Minty scanning in the preview's place while it reads (the user, 2026-12-07)
@@ -1369,7 +1360,9 @@ function ReceiptDrop({
       ) : (
         <UploadBox
           title="Upload a receipt"
-          mintyText={reader && canReadNow(reader.status) ? RECEIPT_MINTY_TEXT : null}
+          mintyText={
+            readerStatus !== undefined && canReadNow(readerStatus) ? RECEIPT_MINTY_TEXT : null
+          }
           formats={RECEIPT_FORMATS}
           invalid={invalid}
           labelledBy="receipt_label"

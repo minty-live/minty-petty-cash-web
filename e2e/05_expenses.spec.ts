@@ -1550,9 +1550,11 @@ test("an iPhone HEIC receipt is taken as it is and shown as a JPEG where the bro
   await expectNoHorizontalScroll(page);
 });
 
-// The user, 2026-12-07: "Read with Minty" on the receipt's title line opens the same file picker,
-// and the receipt picked through it is read at once.
-test("Read with Minty opens the file picker, and the receipt picked is read", async ({ page }) => {
+// The user, 2026-12-10: no "Read with Minty" button (2026-12-07's); the box says Beta, and the
+// receipt picked through it is read at once.
+test("the upload box says Beta, has no Read with Minty button, and reads what is picked", async ({
+  page,
+}) => {
   const reads: string[] = [];
   await openWith(page, expensesAnswer(), {
     onExtract: (req, route) => {
@@ -1561,10 +1563,11 @@ test("Read with Minty opens the file picker, and the receipt picked is read", as
     },
   });
   await page.getByRole("button", { name: "Add New Expense" }).click();
-  const button = page.getByRole("button", { name: "Read with Minty" });
-  await expect(button).toBeVisible();
+  const box = page.getByRole("button", { name: /Receipt\/Document/ });
+  await expect(box.getByText("Beta")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Read with Minty" })).toHaveCount(0);
   const chooser = page.waitForEvent("filechooser");
-  await button.click();
+  await box.click();
   await (await chooser).setFiles({ name: "taxi.png", mimeType: "image/png", buffer: PNG });
   await expect(page.getByRole("textbox", { name: /Expense Amount/ })).toHaveValue("48.80");
   expect(reads).toHaveLength(1);
@@ -1586,7 +1589,6 @@ test("Minty scans in the preview's place for at least 3 seconds, then the fields
   await expect(scan).toBeVisible();
   await expect(page.getByRole("button", { name: "Replace taxi.png" })).toHaveCount(0);
   await expect(page.getByTestId("file-preview-scroll")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Read with Minty" })).toBeDisabled();
   const amount = page.getByRole("textbox", { name: /Expense Amount/ });
   await expect(amount).toHaveValue("48.80", { timeout: 8000 });
   expect(Date.now() - started).toBeGreaterThanOrEqual(3000);
