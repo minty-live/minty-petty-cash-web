@@ -19,7 +19,8 @@
 
 import {
   AllowanceNote,
-  PLEASE_CHECK,
+  AI_SUGGESTED_CHECK,
+  canRead,
   ReadButton,
   ReaderNote,
   ReadFailedNotice,
@@ -40,9 +41,7 @@ import {
   FIELD_NAMES,
   readerOff,
   RECEIPT_LATCH,
-  suggestedText,
   USE_LABEL,
-  type Band,
   type ExtractAnswer,
   type SuggestedField,
   type Suggestions,
@@ -99,6 +98,15 @@ const ALLOWANCE_ID = "expense_ai_allowance";
  */
 export function ReaderBlockedNote({ status }: { status: ReaderStatus | null }) {
   return <AllowanceNote id={ALLOWANCE_ID} status={status} />;
+}
+
+/**
+ * Whether a receipt attached now would be read: the reader is switched on, not latched off for the
+ * session, and the allowance is not used up. "Read with Minty" is offered while it is switched on;
+ * the upload box says what Minty does only while this holds (the user's design, 2026-12-10).
+ */
+export function canReadNow(status: ReaderStatus | null): boolean {
+  return canRead(status) && !readerOff();
 }
 
 /** The second way into a read (the user, 2026-12-07), beside attaching in the box. */
@@ -167,41 +175,42 @@ export function ReadFailed({
 }
 
 /**
- * Under a suggested field: the sparkle, "<Field> suggested" (and "— please check" for the medium
- * band) and Clear. Its id goes in the field's aria-describedby, so the line is read with the field.
- * `check`: the field is outlined orange, and the line says "Please check" in the warning ink (the
- * user, 2026-11-25).
+ * Under a suggested field: the sparkle, "AI suggested. Please check." (the user, 2026-12-10: every
+ * field, teal or orange, any band) and Clear. Its id goes in the field's aria-describedby, so the
+ * line is read with the field. `check`: the field is outlined orange and the line is in the warning
+ * ink (the user, 2026-11-25).
  */
 export function SuggestedLine({
   id,
   field,
-  band,
   detail,
   check = false,
   onClear,
   onConfirm,
+  confirmInField = false,
 }: {
   id: string;
   field: SuggestedField;
-  band: Band;
   /** A sentence after it: how a receipt's amount in another currency was converted. */
   detail?: string | null;
   check?: boolean;
   onClear: () => void;
   /** Confirm (the owner, 2026-12-02): the suggestion is right - the value stays, its line goes. Amber lines only. */
   onConfirm?: () => void;
+  /** The field draws Confirm inside its input (`InFieldConfirm`, the user, 2026-12-10): the line has Clear only. */
+  confirmInField?: boolean;
 }) {
-  const said = check ? PLEASE_CHECK : suggestedText(field, band);
   return (
     <SharedSuggestedLine
       id={id}
-      text={detail ? `${said}. ${detail}` : said}
+      text={detail ? `${AI_SUGGESTED_CHECK} ${detail}` : AI_SUGGESTED_CHECK}
       clearLabel={CLEAR_LABEL}
       onClear={onClear}
       tone={check ? "check" : "suggested"}
       // only on an amber line, where the read is unsure (the owner, 2026-12-02)
       onConfirm={check ? onConfirm : undefined}
       confirmLabel={`Confirm the ${FIELD_NAMES[field]}`}
+      confirmInField={confirmInField}
     />
   );
 }

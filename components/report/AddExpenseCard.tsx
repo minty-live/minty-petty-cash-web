@@ -4,16 +4,17 @@ import {
   useEffect,
   useRef,
   useState,
-  type DragEvent,
   type FormEvent,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
 
 import { useAmountInput } from "@minty/shared/amountInput";
+import { UploadBox } from "@minty/shared/ui";
 import {
-  canRead,
   confirmed,
+  IN_FIELD_CONFIRM_PADDING,
+  InFieldConfirm,
   outlineOf,
   unconfirmed,
   unconfirmedWarning,
@@ -21,6 +22,7 @@ import {
 
 import { useToast } from "@/components/flask/Toasts";
 import {
+  canReadNow,
   outlineRing,
   ReadFailed,
   ReaderBlockedNote,
@@ -49,11 +51,7 @@ import {
   edited,
   entryState,
   FIELD_NAMES,
-  INFERRED_ACCOUNT_DETAIL,
-  INFERRED_DETAIL,
   MISSING_TEXT,
-  NEW_SUPPLIER_DETAIL,
-  readNameDetail,
   NEW_SUPPLIER_TOKEN,
   rateMissingText,
   readerOff,
@@ -72,6 +70,7 @@ import {
   missingFields,
   newContactProblem,
   RECEIPT_ACCEPT,
+  RECEIPT_FORMATS,
   RECEIPT_MISSING,
   receiptProblem,
   searchAccounts,
@@ -84,7 +83,7 @@ import {
 import { descriptionProblem } from "@/lib/report";
 import {
   AiCaution,
-  convertedText,
+  convertedShortText,
   documentWarningText,
   exchangeFailedOf,
   exchangeFields,
@@ -105,9 +104,9 @@ const FIELD =
   "w-full rounded-flask-2xl border bg-flask-white py-3 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-flask-focus cursor-pointer";
 const LABEL = "mb-2 block text-sm font-medium text-flask-gray-700";
 const OUTLINE_BUTTON =
-  "flex flex-1 items-center justify-center gap-2 rounded-flask-xl border-2 border-flask-secondary-edge px-4 py-3 font-medium text-flask-secondary-ink transition-colors hover:bg-flask-teal-soft";
+  "flex flex-1 items-center justify-center gap-2 rounded-flask-xl border border-flask-gray-300 bg-flask-white px-4 py-3 font-semibold text-flask-gray-900 transition-colors hover:bg-flask-hover";
 const FILLED_BUTTON =
-  "flex flex-1 items-center justify-center gap-2 rounded-flask-xl bg-flask-teal px-4 py-3 font-medium text-flask-on-primary transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed disabled:opacity-70";
+  "flex flex-1 items-center justify-center gap-2 rounded-flask-xl bg-flask-teal px-4 py-3 font-semibold text-flask-on-primary transition-colors hover:bg-flask-teal-hover active:bg-flask-teal-pressed disabled:opacity-70";
 const ADD_FAILED = "An error occurred while adding the expense. Please try again.";
 const EDIT_FAILED = "An error occurred while updating the expense. Please try again.";
 
@@ -251,7 +250,6 @@ export function AddExpenseCard(props: AddExpenseProps) {
   const [exchange, setExchange] = useState<{ how: Exchange; converted: string } | null>(null);
   const [rateMissing, setRateMissing] = useState<string | null>(null);
   // the supplier's name as the last read receipt prints it, said beside the picked contact
-  const [readName, setReadName] = useState<string | null>(null);
   // several receipts in one file - the only refusal (the user, 2026-11-25): nothing filled, and
   // an OK-only question says why
   const [refused, setRefused] = useState<EvidenceRefusal | null>(null);
@@ -282,7 +280,6 @@ export function AddExpenseCard(props: AddExpenseProps) {
       setExchange(
         how && suggestions.amount?.value ? { how, converted: suggestions.amount.value } : null,
       );
-      setReadName(suggestions.supplier?.read_name ?? null);
       const missing = exchangeFailedOf(suggestions);
       setRateMissing(missing);
       const showed = showedAnything(next) || missing !== null;
@@ -389,15 +386,33 @@ export function AddExpenseCard(props: AddExpenseProps) {
 
   // the conversion holds while the amount is still the converted figure
   const converted = exchange && exchangeKept(amount, exchange.converted) ? exchange.how : null;
-  const convertedDetail = converted
-    ? `${convertedText(converted, code).replace(/^c/, "C")}.`
-    : null;
+  const convertedDetail = converted ? `${convertedShortText(converted, code)}.` : null;
+
+  /** Amount and description are text inputs: their Confirm sits inside the input (the user, 2026-12-10). */
+  const confirmInField = (field: SuggestedField) =>
+    // the user, 2026-12-10: the account's too, just left of its arrow
+    (field === "amount" || field === "description" || field === "account") &&
+    outlineOf(entry, field) === "check";
+  function confirmField(field: SuggestedField, inputId: string) {
+    setEntry((state) => confirmed(state, field));
+    // the button goes with the line: the keyboard goes to its field
+    document.getElementById(inputId)?.focus();
+  }
+  const inFieldConfirm = (field: SuggestedField, inputId: string) =>
+    confirmInField(field) ? (
+      <InFieldConfirm
+        onConfirm={() => confirmField(field, inputId)}
+        confirmLabel={`Confirm the ${FIELD_NAMES[field]}`}
+      />
+    ) : null;
+  const confirmPadding = (field: SuggestedField) =>
+    confirmInField(field) ? IN_FIELD_CONFIRM_PADDING : "pr-3";
 
   /** A field holding the reader's suggestion: its ring, the line under it, or the note offering another reading. */
   function readerExtras(field: SuggestedField, inputId: string) {
     const band = entry.marks[field];
     const note = entry.notes[field];
-    // the user, 2026-11-25: an inferred description and its account, or a new supplier - orange
+    // the user, 2026-11-25: an inferred description and its account - orange
     const check = outlineOf(entry, field) === "check";
     return (
       <>
@@ -405,30 +420,15 @@ export function AddExpenseCard(props: AddExpenseProps) {
           <SuggestedLine
             id={`${inputId}_suggested`}
             field={field}
-            band={band}
             check={check}
-            detail={
-              field === "amount"
-                ? convertedDetail
-                : field === "supplier" && newSupplier
-                  ? NEW_SUPPLIER_DETAIL
-                  : field === "supplier" && supplier
-                    ? readNameDetail(readName, supplier.name)
-                    : check && field === "description"
-                      ? INFERRED_DETAIL
-                      : check && field === "account"
-                        ? INFERRED_ACCOUNT_DETAIL
-                        : null
-            }
+            // the user, 2026-12-10: the phrase alone - the amount's conversion only after it
+            detail={field === "amount" ? convertedDetail : null}
             onClear={() => {
               setEntry((state) => cleared(state, field));
               document.getElementById(inputId)?.focus();
             }}
-            onConfirm={() => {
-              setEntry((state) => confirmed(state, field));
-              // the button goes with the line: the keyboard goes to its field
-              document.getElementById(inputId)?.focus();
-            }}
+            onConfirm={() => confirmField(field, inputId)}
+            confirmInField={confirmInField(field)}
           />
         ) : null}
         {note ? (
@@ -694,7 +694,7 @@ export function AddExpenseCard(props: AddExpenseProps) {
           // a new receipt is read at once (the user, 2026-11-26: no "Read receipt" button) - unless
           // the company's AI allowance is used up or the reader is off for the session; the same
           // receipt is never read again (Try again in a failure's message is the person's own)
-          if (f && canRead(readerStatus) && !readerOff()) void reader.read(f);
+          if (f && canReadNow(readerStatus)) void reader.read(f);
         }}
       >
         {reader.failure && !reader.reading ? (
@@ -742,8 +742,9 @@ export function AddExpenseCard(props: AddExpenseProps) {
             aria-invalid={invalid("amount") || undefined}
             aria-describedby={describedBy("amount", "expense_amount", missingId("amount"))}
             {...amountInput}
-            className={`${FIELD} ${border("amount")} ${suggested("amount")} pl-12 pr-3 text-flask-black`}
+            className={`${FIELD} ${border("amount")} ${suggested("amount")} pl-12 ${confirmPadding("amount")} text-flask-black`}
           />
+          {inFieldConfirm("amount", "expense_amount")}
         </div>
         {missingLine("amount")}
         {readerExtras("amount", "expense_amount")}
@@ -758,22 +759,25 @@ export function AddExpenseCard(props: AddExpenseProps) {
         <label htmlFor="expense_description" className={LABEL}>
           Description
         </label>
-        <input
-          ref={descriptionField}
-          id="expense_description"
-          type="text"
-          autoComplete="off"
-          placeholder="Description (Optional)"
-          value={description}
-          aria-invalid={descriptionMessage ? true : undefined}
-          aria-describedby={describedBy(
-            "description",
-            "expense_description",
-            descriptionMessage ? "expense_description_message" : null,
-          )}
-          onChange={(e) => change("description", { description: e.target.value })}
-          className={`${FIELD} ${descriptionMessage ? "border-flask-red-500" : "border-flask-gray-300"} ${suggested("description")} pl-3 pr-3 text-flask-gray-700`}
-        />
+        <div className="relative">
+          <input
+            ref={descriptionField}
+            id="expense_description"
+            type="text"
+            autoComplete="off"
+            placeholder="Description (Optional)"
+            value={description}
+            aria-invalid={descriptionMessage ? true : undefined}
+            aria-describedby={describedBy(
+              "description",
+              "expense_description",
+              descriptionMessage ? "expense_description_message" : null,
+            )}
+            onChange={(e) => change("description", { description: e.target.value })}
+            className={`${FIELD} ${descriptionMessage ? "border-flask-red-500" : "border-flask-gray-300"} ${suggested("description")} pl-3 ${confirmPadding("description")} truncate text-flask-gray-700`}
+          />
+          {inFieldConfirm("description", "expense_description")}
+        </div>
         {descriptionMessage ? (
           <FieldMessage id="expense_description_message">{descriptionMessage}</FieldMessage>
         ) : null}
@@ -863,7 +867,7 @@ export function AddExpenseCard(props: AddExpenseProps) {
                 setNewContact(null);
                 change("supplier", { supplierText: "", supplier: null, newSupplier: null });
               }}
-              className="flex-1 rounded-flask-xl border-2 border-flask-secondary-edge px-4 py-2 text-sm font-medium text-flask-secondary-ink transition-colors hover:bg-flask-teal-soft"
+              className="flex-1 rounded-flask-xl border border-flask-gray-300 bg-flask-white px-4 py-2 text-sm font-medium text-flask-gray-900 transition-colors hover:bg-flask-hover"
             >
               Cancel
             </button>
@@ -902,6 +906,7 @@ export function AddExpenseCard(props: AddExpenseProps) {
             const list = how === "click" ? accounts : searchAccounts(accounts, text);
             return list.length > 0 ? accountOptions(list, pickAccount) : null;
           }}
+          trailing={inFieldConfirm("account", "expense_account_code")}
         />
         {missingLine("account")}
         {readerExtras("account", "expense_account_code")}
@@ -1075,6 +1080,7 @@ function SearchField({
   describedBy,
   onText,
   listFor,
+  trailing = null,
 }: {
   id: string;
   label: ReactNode;
@@ -1087,11 +1093,16 @@ function SearchField({
   onText: (text: string) => void;
   /** The rows for `text`, or null for a closed list. */
   listFor: (text: string, how: "click" | "typed") => Option[] | null;
+  /** Drawn inside the box, just left of the arrow (the reader's Confirm, the user 2026-12-10). */
+  trailing?: ReactNode;
 }) {
   const [options, setOptions] = useState<Option[] | null>(null);
   const [active, setActive] = useState(-1);
   const blurTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(blurTimer.current), []);
+  // A press on `trailing` (the reader's Confirm) hands the keyboard back to the box: that focus is
+  // quiet - it never opens the list (the user, 2026-12-10).
+  const quietFocus = useRef(false);
 
   const open = options !== null;
   const pickable = (options ?? []).filter((o) => o.pick);
@@ -1147,14 +1158,31 @@ function SearchField({
           }}
           onFocus={() => {
             window.clearTimeout(blurTimer.current);
+            if (quietFocus.current) {
+              quietFocus.current = false;
+              return;
+            }
             if (text.trim()) show(listFor(text, "typed"));
           }}
           onBlur={() => {
             blurTimer.current = window.setTimeout(() => show(null), 200);
           }}
           onKeyDown={onKeyDown}
-          className={`${FIELD} ${invalid ? "border-flask-red-500" : "border-flask-gray-300"} ${className} pl-3 pr-10 text-flask-gray-700 placeholder:text-flask-gray-700`}
+          className={`${FIELD} ${invalid ? "border-flask-red-500" : "border-flask-gray-300"} ${className} pl-3 ${trailing ? "truncate pr-28" : "pr-10"} text-flask-gray-700 placeholder:text-flask-gray-700`}
         />
+        {trailing ? (
+          // the arrow keeps the right 32px; Confirm sits in the 80px before it
+          <div
+            className="absolute inset-y-0 right-8 w-20"
+            onClickCapture={() => {
+              quietFocus.current = true;
+              // only the focus this press causes: never a later one
+              window.setTimeout(() => (quietFocus.current = false), 0);
+            }}
+          >
+            {trailing}
+          </div>
+        ) : null}
         <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
           <svg
             className={`h-5 w-5 text-flask-gray-400 transition-transform duration-200 ease-in-out ${open ? "rotate-180" : ""}`}
@@ -1212,12 +1240,15 @@ function revoke(picked: Picked | null) {
   if (picked) URL.revokeObjectURL(picked.url);
 }
 
-const UPLOAD_ICON =
-  "M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12";
+/** What the box says Minty does with a receipt, while the reader can read (the user's design, 2026-12-10). */
+export const RECEIPT_MINTY_TEXT =
+  "Minty reads it and fills in the amount, supplier and account code for you.";
 
 /**
- * Flask's `#uploadArea`: a dashed box to click or drop a receipt on, PDF / JPEG / PNG / HEIC up
- * to 10MB, drawn only while there is no receipt - before a new expense's first one, or on an old
+ * The receipt's upload box (`@minty/shared/ui`'s `UploadBox`, the user's design of 2026-12-10 - in
+ * place of Flask's `#uploadArea`): "Upload a receipt", what Minty does with it while the reader can
+ * read, then "Browse files or drag and drop", PDF / JPEG / PNG / HEIC up to 10MB; drawn only while
+ * there is no receipt - before a new expense's first one, or on an old
  * line saved without one (the owner, 2026-12-02). Above it, the receipt is previewed as
  * Bills' Add Payment previews an attachment (the user, 2026-11-24; `@minty/shared/filePreview`):
  * its name and size, the photo or every PDF page drawn in a grey pane, and View full in the
@@ -1257,7 +1288,6 @@ function ReceiptDrop({
 }) {
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
   const [viewing, setViewing] = useState(false);
   const file = picked?.file ?? null;
   // the box is drawn only while there is no receipt (the owner, 2026-12-02)
@@ -1282,8 +1312,6 @@ function ReceiptDrop({
   // the row's file: the picked one, else Edit Expense's saved one
   const rowName = file?.name ?? kept;
 
-  const isFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
-
   const picker = (
     <input
       ref={input}
@@ -1298,11 +1326,6 @@ function ReceiptDrop({
       }}
     />
   );
-
-  let look: string;
-  if (dragging) look = "border-2 border-dashed border-flask-blue-500 bg-flask-blue-50 p-6";
-  else
-    look = `border-2 border-dashed ${invalid ? "border-flask-red-500" : "border-flask-gray-300"} bg-flask-gray-50 p-6 hover:bg-flask-hover`;
 
   return (
     <div className="mb-6">
@@ -1344,57 +1367,19 @@ function ReceiptDrop({
         // and the tests reach it by its id), and nothing opens it while Minty scans
         picker
       ) : (
-        <div
-          role="button"
-          tabIndex={0}
-          aria-labelledby="receipt_label"
-          aria-describedby={invalid ? "receipt_hint expense_file_missing" : "receipt_hint"}
-          onClick={() => input.current?.click()}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              input.current?.click();
-            }
-          }}
-          onDragEnter={(e) => {
-            e.preventDefault();
-            if (isFiles(e)) setDragging(true);
-          }}
-          onDragOver={(e) => {
-            e.preventDefault();
-            if (isFiles(e)) {
-              setDragging(true);
-              e.dataTransfer.dropEffect = "copy";
-            }
-          }}
-          onDragLeave={(e) => {
-            e.preventDefault();
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
-          }}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragging(false);
-            take(Array.from(e.dataTransfer.files), "dropped");
-          }}
-          className={`relative cursor-pointer overflow-hidden rounded-flask-md text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flask-focus ${look}`}
+        <UploadBox
+          title="Upload a receipt"
+          mintyText={reader && canReadNow(reader.status) ? RECEIPT_MINTY_TEXT : null}
+          formats={RECEIPT_FORMATS}
+          invalid={invalid}
+          labelledBy="receipt_label"
+          hintId="receipt_hint"
+          describedBy={invalid ? "receipt_hint expense_file_missing" : "receipt_hint"}
+          onOpen={() => input.current?.click()}
+          onDrop={(files) => take(files, "dropped")}
         >
-          <svg
-            className="mx-auto mb-4 h-12 w-12 text-flask-gray-400"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={UPLOAD_ICON} />
-          </svg>
-          <p className="text-sm font-medium text-flask-gray-700">
-            Click to upload or drag and drop
-          </p>
-          <p id="receipt_hint" className="mt-1 text-xs text-flask-gray-500">
-            PDF, JPEG, PNG, HEIC (Max 10MB)
-          </p>
           {picker}
-        </div>
+        </UploadBox>
       )}
       {invalid ? <FieldMessage id="expense_file_missing">{RECEIPT_MISSING}</FieldMessage> : null}
       {children}

@@ -231,7 +231,7 @@ describe("confirming the reader's suggestions", () => {
       "Confirm the description",
       "Confirm the account",
     ]);
-    expect(screen.getByText("Amount suggested")).toBeInTheDocument();
+    expect(screen.getAllByText("AI suggested. Please check.").length).toBeGreaterThan(0);
 
     await userEvent.click(screen.getByRole("button", { name: "Confirm the description" }));
 
@@ -240,6 +240,37 @@ describe("confirming the reader's suggestions", () => {
     expect(description()).not.toHaveAccessibleDescription(/Please check/);
     expect(description()).toHaveFocus(); // the button is gone: the keyboard goes to its field
     expect(confirmButtons()).toHaveLength(1);
+  });
+
+  it("draws Confirm inside the box: the description's at its edge, the account's left of its arrow (the user, 2026-12-10)", async () => {
+    await readAll();
+    const inside = screen.getByRole("button", { name: "Confirm the description" });
+    // in the input's own wrapper, at its right edge; the input leaves room for it
+    expect(inside.parentElement).toContainElement(description());
+    expect(inside).toHaveClass("absolute", "right-3");
+    expect(description()).toHaveClass("pr-24");
+    // the line under it keeps Clear only
+    const line = document.getElementById("expense_description_suggested")!.parentElement!
+      .parentElement!.parentElement!;
+    expect(within(line).queryByRole("button", { name: /^Confirm/ })).toBeNull();
+    expect(within(line).getByRole("button", { name: /^Clear/ })).toBeInTheDocument();
+    // the account's too, in its box before the arrow; its line keeps Clear only
+    const accountConfirm = screen.getByRole("button", { name: "Confirm the account" });
+    expect(accountConfirm).toHaveClass("absolute");
+    expect(accountConfirm.closest(".relative")).toContainElement(account());
+    expect(account()).toHaveClass("pr-28");
+    const accountLine = document.getElementById("expense_account_code_suggested")!.parentElement!
+      .parentElement!.parentElement!;
+    expect(within(accountLine).queryByRole("button", { name: /^Confirm/ })).toBeNull();
+    await userEvent.click(accountConfirm);
+    // the keyboard goes back to the box, quietly: the list stays closed
+    expect(account()).toHaveFocus();
+    expect(account()).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(account()).toHaveValue("Printing & Stationery");
+    expect(account()).not.toHaveClass("ring-status-warning-ink");
+    expect(screen.queryByRole("button", { name: "Confirm the account" })).toBeNull();
+    expect(account()).not.toHaveClass("pr-28");
   });
 
   it("Add with an amber suggestion not confirmed is refused; Go back sends nothing and goes to it", async () => {
@@ -505,8 +536,8 @@ describe("the receipt reader in Add New Expense", () => {
     expect(description()).toHaveValue("Copy paper");
     expect(supplier()).toHaveValue("Wellcome");
     expect(account()).toHaveValue("Printing & Stationery");
-    expect(amount()).toHaveAccessibleDescription("Amount suggested");
-    expect(account()).toHaveAccessibleDescription("Account code suggested — please check");
+    expect(amount()).toHaveAccessibleDescription("AI suggested. Please check.");
+    expect(account()).toHaveAccessibleDescription("AI suggested. Please check.");
     expect(amount()).toHaveClass("ring-border-selected");
     expect(
       screen.getByText(
@@ -594,7 +625,7 @@ describe("the receipt reader in Add New Expense", () => {
     expect(amount()).toHaveValue("45.00");
     await userEvent.click(screen.getByRole("button", { name: "Use the value from the receipt" }));
     expect(amount()).toHaveValue("48.80");
-    expect(amount()).toHaveAccessibleDescription("Amount suggested");
+    expect(amount()).toHaveAccessibleDescription("AI suggested. Please check.");
   });
 
   it("another receipt takes the old one's suggestions with it", async () => {
@@ -615,8 +646,7 @@ describe("the receipt reader in Add New Expense", () => {
     expect(description()).toHaveValue("");
   });
 
-  it("names what the receipt printed beside a supplier picked as similar, and only then", async () => {
-    // the user, 2026-11-23: "滬江 -> Wu Kong" - a wrong "similar" pick is easy to spot
+  it("says the phrase alone even when the receipt prints another name (the user, 2026-12-10)", async () => {
     const pick = (read_name: string) => ({
       suggestions: { supplier: { ...SUGGESTIONS.supplier, read_name } },
       reason: null,
@@ -625,16 +655,16 @@ describe("the receipt reader in Add New Expense", () => {
     show();
     await attachAndRead(png("one.png"));
     await waitFor(() => expect(supplier()).toHaveValue("Wellcome"));
-    expect(supplier()).toHaveAccessibleDescription(
-      'Supplier suggested. The receipt reads "惠康 Wellcome Central".',
-    );
-    // the same name as the contact says nothing more
+    expect(supplier()).toHaveAccessibleDescription("AI suggested. Please check.");
+    expect(screen.queryByText(/The receipt reads/)).toBeNull();
     await attachAndRead(png("two.png"));
-    await waitFor(() => expect(supplier()).toHaveAccessibleDescription("Supplier suggested"));
+    await waitFor(() =>
+      expect(supplier()).toHaveAccessibleDescription("AI suggested. Please check."),
+    );
     // another supplier picked: the suggestion and its line go
     await userEvent.click(supplier());
     await userEvent.click(await screen.findByRole("option", { name: "ParknShop" }));
-    expect(supplier()).not.toHaveAccessibleDescription(/receipt reads/);
+    expect(supplier()).not.toHaveAccessibleDescription(/AI suggested/);
   });
 
   it("fills an unknown supplier straight into the box - no Add button - and creates nothing itself", async () => {
@@ -655,9 +685,10 @@ describe("the receipt reader in Add New Expense", () => {
     await attachAndRead(png());
     // owner, 2026-11-23: the name goes straight into the Suppliers box, marked as a suggestion
     await waitFor(() => expect(supplier()).toHaveValue("Kwok Transport"));
-    // the user, 2026-11-25: a supplier not on the list is outlined orange, "Please check"
-    expect(supplier()).toHaveAccessibleDescription("Please check");
-    expect(supplier()).toHaveClass("ring-status-warning-ink");
+    // the user, 2026-12-10: a supplier not on the list is teal like any suggestion - it is created on Add
+    expect(supplier()).toHaveAccessibleDescription("AI suggested. Please check.");
+    expect(supplier()).toHaveClass("ring-border-selected");
+    expect(supplier()).not.toHaveClass("ring-status-warning-ink");
     expect(screen.queryByRole("button", { name: /as a new supplier/ })).toBeNull();
     expect(screen.queryByText(/which is not in your supplier list/)).toBeNull();
     // a click on the box offers to add that name; the person's press opens New Contact
@@ -686,10 +717,9 @@ describe("the receipt reader in Add New Expense", () => {
     const props = show({ canCreateSupplier: false });
     await attachAndRead(png());
     await waitFor(() => expect(supplier()).toHaveValue("Kwok Transport"));
-    expect(supplier()).toHaveAccessibleDescription(
-      "Please check. It isn't in your contacts yet, so it's added when you save this expense.",
-    );
-    await confirmAll(); // a new supplier is amber: Add is refused until it is confirmed
+    expect(supplier()).toHaveAccessibleDescription("AI suggested. Please check.");
+    // a new supplier is teal, not amber: nothing to confirm, Add goes straight through
+    expect(screen.queryByRole("button", { name: "Confirm the supplier" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Add" }));
     await waitFor(() => expect(props.onAdded).toHaveBeenCalled());
     const sent = calls.adds[0];
@@ -1094,7 +1124,7 @@ describe("a receipt in another currency", () => {
     // owner, 2026-11-23: the original amount and the rate follow the description
     expect(description()).toHaveValue("Copy paper (USD 12.34 @ 1 USD = 7.85 HKD)");
     expect(amount()).toHaveAccessibleDescription(
-      "Amount suggested. Converted from USD\u00a012.34 at 1 USD = 7.85 HKD (13 Nov 2026 rate, the last business day before 15 Nov 2026).",
+      "AI suggested. Please check. USD\u00a012.34 converted at 1 USD = 7.85 HKD.",
     );
     // owner, 2026-11-23: the caution stays one sentence, no exchange-rate sentence
     expect(document.getElementById("expense_ai_caution")?.textContent).toBe(CAUTION);
@@ -1254,11 +1284,9 @@ describe("the outlines after a read (the user, 2026-11-25)", () => {
     await attachAndRead(png());
     await waitFor(() => expect(description()).toHaveValue("Copy paper"));
     expect(description()).toHaveClass("ring-status-warning-ink");
-    expect(description()).toHaveAccessibleDescription(
-      "Please check. Compare the description with the receipt.",
-    );
+    expect(description()).toHaveAccessibleDescription("AI suggested. Please check.");
     expect(account()).toHaveClass("ring-status-warning-ink");
-    expect(account()).toHaveAccessibleDescription("Please check. Chosen to match the description.");
+    expect(account()).toHaveAccessibleDescription("AI suggested. Please check.");
     expect(amount()).toHaveClass("ring-border-selected"); // the rest stay teal
   });
 });
@@ -1514,5 +1542,40 @@ describe("the receipt's preview, as Bills previews an attachment (the user, 2026
     });
 
     expect(await screen.findByText("This receipt can't be shown here.")).toBeInTheDocument();
+  });
+});
+
+// The user's design, 2026-12-10: the shared upload box says what Minty does only while a receipt
+// attached now would be read; "Read with Minty" stays on the title line.
+describe("the upload box", () => {
+  const MINTY = "Minty reads it and fills in the amount, supplier and account code for you.";
+  const box = () => screen.getByRole("button", { name: /Receipt\/Document/ });
+
+  it("with the reader on: Upload a receipt, Minty's sentence, then Browse files and the formats", () => {
+    api({ suggestions: SUGGESTIONS, reason: null });
+    show();
+    expect(within(box()).getByText("Upload a receipt")).toBeInTheDocument();
+    expect(within(box()).getByText(MINTY)).toBeInTheDocument();
+    expect(box()).toHaveAccessibleDescription(
+      "Browse files or drag and drop · PDF, JPG, PNG, HEIC up to 10MB",
+    );
+  });
+
+  it.each([
+    ["switched off", { enabled: false }],
+    ["used up", { ...OPEN, percent_left: 0, blocked: true }],
+  ])("with the reader %s: no Minty sentence", (_, reader) => {
+    api(READER_OFF_ANSWER);
+    show({ reader });
+    expect(within(box()).getByText("Upload a receipt")).toBeInTheDocument();
+    expect(screen.queryByText(MINTY)).toBeNull();
+  });
+
+  it("a click opens the file picker", async () => {
+    api({ suggestions: SUGGESTIONS, reason: null });
+    show();
+    const opened = vi.spyOn(screen.getByTestId("expense_files") as HTMLInputElement, "click");
+    await userEvent.click(box());
+    expect(opened).toHaveBeenCalledTimes(1);
   });
 });
