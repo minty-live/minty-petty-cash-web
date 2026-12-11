@@ -1379,6 +1379,18 @@ describe("the receipt's preview, as Bills previews an attachment (the user, 2026
     expect(remove("taxi.png")).toBeInTheDocument();
   });
 
+  // the user, 2026-12-11: Payment Request's × - a 32px square, a 20px glyph - in a 44x44 tap area
+  it("draws the × as Payment Request's: a 32px square and a 20px glyph in a 44x44 tap area", async () => {
+    show({ reader: { enabled: false } });
+    await attach(png("taxi.png"));
+    const button = remove("taxi.png");
+    expect(button).toHaveClass("h-11", "w-11");
+    const square = button.firstElementChild as HTMLElement;
+    expect(square).toHaveClass("h-8", "w-8", "group-hover:bg-state-hover");
+    expect(square.firstElementChild).toHaveClass("text-[20px]");
+    expect(square.firstElementChild).toHaveTextContent("close");
+  });
+
   it("× takes the receipt off: the box comes back with the focus, and Add is refused until one is attached", async () => {
     const calls = api(READER_OFF_ANSWER);
     show({ reader: { enabled: false } });
