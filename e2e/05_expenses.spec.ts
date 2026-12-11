@@ -978,12 +978,46 @@ test("Confirm keeps an amber suggestion and takes its line; Add is refused for t
   expect(added).toBe(0);
   await expectNoHorizontalScroll(page);
 
-  // Go back put the keyboard on the account, whose list opens on focus: close it, then confirm
-  await expect(page.getByRole("combobox", { name: /Account Code/ })).toBeFocused();
-  await page.keyboard.press("Escape");
+  // Go back put the keyboard on the account, whose list opens on focus; Confirm, pressed with
+  // that list open, shuts it (the user, 2026-12-11: it stayed open)
+  const account = page.getByRole("combobox", { name: /Account Code/ });
+  await expect(account).toBeFocused();
   await page.getByRole("button", { name: "Confirm the account" }).click();
+  await expect(account).toBeFocused();
+  await expect(account).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect.poll(() => added).toBe(1);
+});
+
+// Confirm in the Account Code box, pressed straight after the read (the box not focused yet), never
+// opens its list.
+test("Confirm in the Account Code box leaves its list shut", async ({ page }) => {
+  const unsure = {
+    ...SUGGESTIONS,
+    description: {
+      value: "Copy paper",
+      confidence: 0.7,
+      band: "medium",
+      applied: true,
+      inferred: true,
+    },
+  };
+  await openWith(page, expensesAnswer(), {
+    onExtract: (_req, route) => route.fulfill({ json: { suggestions: unsure, reason: null } }),
+  });
+  await page.getByRole("button", { name: "Add New Expense" }).click();
+  await attachReceipt(page);
+  const account = page.getByRole("combobox", { name: /Account Code/ });
+  await expect(account).not.toHaveValue("");
+  await expect(account).not.toBeFocused();
+
+  await page.getByRole("button", { name: "Confirm the account" }).click();
+
+  await expect(page.getByRole("button", { name: "Confirm the account" })).toHaveCount(0);
+  await expect(account).toBeFocused();
+  await expect(account).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
 });
 
 test("the receipt reader: the reading cat, then suggestions in the empty fields, marked - nothing saved until Add", async ({

@@ -1102,7 +1102,8 @@ function SearchField({
   const blurTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(blurTimer.current), []);
   // A press on `trailing` (the reader's Confirm) hands the keyboard back to the box: that focus is
-  // quiet - it never opens the list (the user, 2026-12-10).
+  // quiet - it never opens the list (the user, 2026-12-10), and shuts one already open (Go back's
+  // focus opens it; the user, 2026-12-11).
   const quietFocus = useRef(false);
 
   const open = options !== null;
@@ -1161,6 +1162,7 @@ function SearchField({
             window.clearTimeout(blurTimer.current);
             if (quietFocus.current) {
               quietFocus.current = false;
+              show(null);
               return;
             }
             if (text.trim()) show(listFor(text, "typed"));
