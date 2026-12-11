@@ -2,8 +2,8 @@
 
 /**
  * Minty closing the door (the user, 2026-12-11): on the Submitted page, in place of Flask's teal
- * tick, Minty pulls the shutter down and gives a thumbs up - played ONCE, silent, and left on its
- * last frame (the thumbs up). Under reduce motion, that last frame alone.
+ * tick, Minty pulls the shutter down and gives a thumbs up - silent, in a loop (the user,
+ * 2026-12-11; at first it played once). Under reduce motion, the last frame (the thumbs up) alone.
  *
  * The files (`public/report/`) are from the user's 5.2 s 1344x768 clip ("minty close door.mp4"),
  * cropped to Minty and the shutter (864x768 from x 240) and halved to 432x384 (9:8), sound dropped:
@@ -75,6 +75,7 @@ export function ClosingDoor() {
     <video
       ref={video}
       autoPlay
+      loop
       muted
       playsInline
       preload="auto"

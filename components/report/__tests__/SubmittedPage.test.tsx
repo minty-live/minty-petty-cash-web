@@ -90,12 +90,12 @@ describe("Minty closing the door (the user, 2026-12-11)", () => {
   const publicFile = (path: string) =>
     existsSync(join(process.cwd(), "public", ...path.split("/").filter(Boolean)));
 
-  it("plays once in place of the tick, silent, and stops on its last frame", async () => {
+  it("loops in place of the tick, silent (the user, 2026-12-11)", async () => {
     await show(outcome({}));
 
     const video = document.querySelector("video");
     expect(video).not.toBeNull();
-    expect(video!.loop).toBe(false);
+    expect(video!.loop).toBe(true);
     expect(video!.muted).toBe(true);
     expect(video).toHaveAttribute("playsinline");
     expect(video).toHaveAttribute("aria-hidden", "true");
