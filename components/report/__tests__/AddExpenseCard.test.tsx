@@ -293,25 +293,21 @@ describe("confirming the reader's suggestions", () => {
     expect(calls.adds).toEqual([]);
   });
 
-  it("Confirm all confirms every amber suggestion and adds nothing; the next Add adds once", async () => {
+  it("Confirm all confirms every amber suggestion and adds the expense in the same press", async () => {
     const { calls, props } = await readAll();
     expect(confirmButtons()).toHaveLength(2);
     await userEvent.click(screen.getByRole("button", { name: "Add" }));
 
     const dialog = await screen.findByRole("dialog", { name: new RegExp(WARNING) });
+    expect(calls.adds).toEqual([]);
     await userEvent.click(within(dialog).getByRole("button", { name: "Confirm all" }));
 
-    expect(screen.queryByRole("dialog", { name: new RegExp(WARNING) })).toBeNull();
-    expect(confirmButtons()).toHaveLength(0);
-    expect(description()).toHaveValue("Copy paper");
-    expect(description()).not.toHaveAccessibleDescription(/Please check/);
-    expect(calls.adds).toEqual([]); // the person presses Add themselves
-
-    await userEvent.click(screen.getByRole("button", { name: "Add" }));
+    // no second Add (the user, 2026-12-11)
     await waitFor(() => expect(props.onAdded).toHaveBeenCalled());
     expect(screen.queryByRole("dialog", { name: new RegExp(WARNING) })).toBeNull();
     expect(calls.adds).toHaveLength(1);
     expect(calls.adds[0].get("description")).toBe("Copy paper");
+    expect(calls.adds[0].get("amount")).toBe("48.8");
   });
 
   it("Add is refused every time until each amber suggestion is confirmed, then adds once", async () => {

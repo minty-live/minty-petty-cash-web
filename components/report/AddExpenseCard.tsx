@@ -253,7 +253,7 @@ export function AddExpenseCard(props: AddExpenseProps) {
   // an OK-only question says why
   const [refused, setRefused] = useState<EvidenceRefusal | null>(null);
   // Add is refused while amber suggestions are not confirmed (a warning with "Add anyway" from the
-  // owner, 2026-12-02; a block since the user, 2026-12-07; Go back / Confirm all since 2026-12-09):
+  // owner, 2026-12-02; a block since the user, 2026-12-07; Go back / Confirm all since 2026-12-09, Confirm all adds since 12-11):
   // the fields it names
   const [unconfirmedAsk, setUnconfirmedAsk] = useState<SuggestedField[] | null>(null);
   // a wrong or poor receipt (the user, 2026-11-24) - warnings only, Add is never stopped: what the
@@ -479,8 +479,11 @@ export function AddExpenseCard(props: AddExpenseProps) {
     void submit();
   }
 
-  /** Add (Save, editing): true once the line is saved, false on a refusal. */
-  async function submit(): Promise<boolean> {
+  /**
+   * Add (Save, editing): true once the line is saved, false on a refusal. `suggestionsConfirmed`:
+   * the refusal's Confirm all has just confirmed them (its state not yet rendered).
+   */
+  async function submit({ suggestionsConfirmed = false } = {}): Promise<boolean> {
     if (sending) return false;
     if (descriptionMessage) {
       descriptionField.current?.focus();
@@ -503,7 +506,7 @@ export function AddExpenseCard(props: AddExpenseProps) {
       return false;
     }
     // amber suggestions not confirmed: refused, every time (the user, 2026-12-07)
-    const open = unconfirmed(entry, SUGGESTED_ORDER);
+    const open = suggestionsConfirmed ? [] : unconfirmed(entry, SUGGESTED_ORDER);
     if (open.length > 0) {
       setUnconfirmedAsk(open);
       return false;
@@ -647,12 +650,14 @@ export function AddExpenseCard(props: AddExpenseProps) {
     setUnconfirmedAsk(null);
     if (first) document.getElementById(SUGGESTED_INPUT[first])?.focus();
   };
-  // Confirm all confirms every field it names and closes; nothing is added - the person presses
-  // Add again (the user, 2026-12-09)
+  // Confirm all confirms every field it names and adds the expense in the same press (the user,
+  // 2026-12-11; a second Add from 2026-12-09). Confirming changes no value, so what is sent is the
+  // card as it stands; the other checks (required fields, duplicates) still apply.
   const confirmAllUnconfirmed = () => {
     const fields = unconfirmedAsk ?? [];
     setUnconfirmedAsk(null);
     setEntry((state) => fields.reduce((next, field) => confirmed(next, field), state));
+    void submit({ suggestionsConfirmed: true });
   };
 
   return (
