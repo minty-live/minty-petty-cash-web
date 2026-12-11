@@ -2,7 +2,6 @@ import { outlineOf } from "@minty/shared/reader";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-  cleared,
   dateNote,
   edited,
   entryState,
@@ -190,7 +189,7 @@ describe("an answer on an empty card", () => {
     }
   });
 
-  it("the new contact goes once the box no longer holds its name, or another is picked or cleared", () => {
+  it("the new contact goes once the box no longer holds its name, or another is picked, or another receipt comes", () => {
     const next = withSuggestions(
       entryState(),
       {
@@ -208,7 +207,6 @@ describe("an answer on an empty card", () => {
     );
     expect(readSupplier({ ...next.values, supplierText: "Kwok" })).toBeNull();
     expect(readSupplier({ ...next.values, supplier: SUPPLIERS[0] })).toBeNull();
-    expect(cleared(next, "supplier").values.newSupplier).toBeNull();
     expect(withoutSuggestions(next).values.newSupplier).toBeNull();
   });
 
@@ -375,18 +373,6 @@ describe("after the answer", () => {
     expect(blurred.values.amount).toBe("45.00");
     expect(blurred.notes.amount?.text).toBe("The receipt reads HKD 48.80, not HKD 45.00.");
     expect(edited(typed, "amount", { amount: "46" }).notes.amount).toBeUndefined();
-  });
-
-  it("Clear empties a suggested field and its marking; a field no longer marked is never cleared", () => {
-    const next = cleared(filled(), "supplier");
-    expect(next.values.supplier).toBeNull();
-    expect(next.values.supplierText).toBe("");
-    expect(next.marks.supplier).toBeUndefined();
-    const mine = edited(filled(), "account", {
-      account: ACCOUNTS[0],
-      accountText: "General Expenses",
-    });
-    expect(cleared(mine, "account").values.account).toEqual(ACCOUNTS[0]);
   });
 
   it("another receipt takes the old suggestions' values with them - and leaves what the person typed", () => {

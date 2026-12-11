@@ -24,14 +24,13 @@
  * saved - never on the read. The banding is
  * the server's (`EXPENSE_AI_CONF_*`); this side follows `band` and `applied` as they come.
  *
- * The generic half - the latch, the answer, Confirmed/Clear/Use/another receipt, the reading copy -
+ * The generic half - the latch, the answer, Confirmed/Use/another receipt, the reading copy -
  * is `@minty/shared/reader` (2026-11-04), shared with Payment Request's invoice reader; what stays
  * here is this card's fields, its rules for them and its words.
  */
 
 import { formatAmount, parseAmount } from "@minty/shared/money";
 import {
-  cleared as sharedCleared,
   createReaderLatch,
   edited as sharedEdited,
   exchangeNote,
@@ -425,10 +424,6 @@ const SPEC: ReaderSpec<EntryValues, SuggestedField> = {
  */
 export const edited = (state: EntryState, field: SuggestedField, patch: Partial<EntryValues>) =>
   sharedEdited(state, field, patch, SPEC, "supplier");
-
-/** Clear: a suggested field's value goes with its marking (only ever for a field still marked). */
-export const cleared = (state: EntryState, field: SuggestedField) =>
-  sharedCleared(state, field, SPEC);
 
 /** "Use the value from the receipt": the note's value goes in, marked as suggested. */
 export const usedNote = (state: EntryState, field: SuggestedField) => sharedUsedNote(state, field);
