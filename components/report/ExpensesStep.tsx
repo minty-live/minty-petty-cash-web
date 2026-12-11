@@ -12,6 +12,7 @@ import { useAlreadySaved } from "@/components/report/AlreadySavedDialog";
 import { useStepDraft } from "@/components/report/StepDraft";
 import { useStepLeave } from "@/components/report/StepLeave";
 import { QuestionDialog } from "@/components/ui/QuestionDialog";
+import { LeaveDialog } from "@/components/ui/LeaveDialog";
 import { AddExpenseCard } from "@/components/report/AddExpenseCard";
 import { receiptPreviewItem, useReceiptUrls } from "@/components/report/receiptPreview";
 import { LoadingOverlay, Modal, ReportBadge } from "@/components/report/ReportChrome";
@@ -266,10 +267,31 @@ function ExpensesForm({
 
   // "Leave without saving?" while the open card holds input (owner, 2026-11-17)
   const leave = useStepLeave(cardOpen && cardDirty, draft.clear);
+  // The card's Cancel asks too while it holds input (the user, 2026-12-11): Go Back keeps the
+  // card; Discard changes closes it and drops its auto-saved copy, so the next card opens blank.
+  const [cancelAsk, setCancelAsk] = useState(false);
+  const closeCard = () => {
+    setAdding(false);
+    setEditing(null);
+  };
+  const cancelCard = () => {
+    if (cardDirty) setCancelAsk(true);
+    else closeCard();
+  };
 
   const overlays = (
     <>
       {leave}
+      {cancelAsk ? (
+        <LeaveDialog
+          onStay={() => setCancelAsk(false)}
+          onDiscard={() => {
+            setCancelAsk(false);
+            draft.clear();
+            closeCard();
+          }}
+        />
+      ) : null}
       {viewing ? (
         <ExpenseDetailsModal
           line={viewing}
@@ -383,7 +405,7 @@ function ExpensesForm({
               setTotal(newTotal);
               setAdding(false);
             }}
-            onCancel={() => setAdding(false)}
+            onCancel={cancelCard}
             setBusy={setBusy}
             onNoDraft={(sentence) => backToOpening(sentence, day)}
             onDirty={setCardDirty}
@@ -412,7 +434,7 @@ function ExpensesForm({
               setTotal(newTotal);
               setEditing(null);
             }}
-            onCancel={() => setEditing(null)}
+            onCancel={cancelCard}
             setBusy={setBusy}
             onNoDraft={(sentence) => backToOpening(sentence, day)}
             onDirty={setCardDirty}

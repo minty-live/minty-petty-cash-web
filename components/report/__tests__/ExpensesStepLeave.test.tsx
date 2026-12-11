@@ -4,7 +4,7 @@
 // Exit come back once the card closes. This replaces plan item 3's question ("You have an expense
 // you haven't added yet.", 2026-11-20), which those buttons asked with a card open.
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -221,5 +221,67 @@ describe("a card open: only its own buttons (owner, 2026-12-07)", () => {
     expect(screen.getByRole("textbox", { name: /Expense Amount/ })).toBeInTheDocument();
     expect(saveNext()).toBeNull();
     expect(saveExit()).toBeNull();
+  });
+});
+
+// The card's Cancel with input (the user, 2026-12-11): it asks "Leave without saving?" like every
+// other way out. Go Back keeps the card as typed; Discard changes closes it and drops its
+// auto-saved copy, so the next Add New Expense opens blank. An empty card's Cancel closes at once.
+describe("Cancel with input asks first (2026-12-11)", () => {
+  const leaveQuestion = () => screen.queryByRole("dialog", { name: "Leave without saving?" });
+
+  it("an empty card's Cancel closes at once", async () => {
+    expensesApi(expenses());
+    renderStep();
+    await openCard();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(leaveQuestion()).toBeNull();
+    expect(saveNext()).toBeInTheDocument();
+  });
+
+  it("Add New Expense: Go Back keeps the typing; Discard changes closes and drops the copy", async () => {
+    expensesApi(expenses());
+    renderStep();
+    await openCard();
+    await user.type(amount(), "12");
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(Object.keys(window.localStorage).some((k) => k.startsWith("minty:draft:"))).toBe(true);
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    const question = leaveQuestion();
+    expect(question).not.toBeNull();
+    await user.click(within(question!).getByRole("button", { name: "Go Back" }));
+    expect(leaveQuestion()).toBeNull();
+    expect(amount()).toHaveValue("12.00");
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(within(leaveQuestion()!).getByRole("button", { name: "Discard changes" }));
+
+    expect(leaveQuestion()).toBeNull();
+    expect(saveNext()).toBeInTheDocument();
+    await waitFor(() =>
+      expect(Object.keys(window.localStorage).some((k) => k.startsWith("minty:draft:"))).toBe(
+        false,
+      ),
+    );
+    await openCard();
+    expect(amount()).toHaveValue("");
+    expect(lineSends()).toHaveLength(0);
+  });
+
+  it("Edit Expense: a change asks too; Discard changes puts the line back as saved", async () => {
+    expensesApi(expenses({ lines: [LINE], total: 12 }));
+    renderStep();
+    await user.click(await screen.findByRole("button", { name: /Edit/ }));
+    await user.clear(amount());
+    await user.type(amount(), "99");
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(within(leaveQuestion()!).getByRole("button", { name: "Discard changes" }));
+
+    expect(saveNext()).toBeInTheDocument();
+    expect(lineSends()).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: /Edit/ }));
+    expect(amount()).toHaveValue("12.00");
   });
 });
