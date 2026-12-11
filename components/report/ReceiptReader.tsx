@@ -36,7 +36,6 @@ import {
 
 import { pettyCashFetch } from "@/lib/apiClient";
 import {
-  CLEAR_LABEL,
   FIELD_NAMES,
   readerOff,
   RECEIPT_LATCH,
@@ -153,7 +152,6 @@ export function SuggestedLine({
   field,
   detail,
   check = false,
-  onClear,
   onConfirm,
   confirmInField = false,
 }: {
@@ -162,18 +160,15 @@ export function SuggestedLine({
   /** A sentence after it: how a receipt's amount in another currency was converted. */
   detail?: string | null;
   check?: boolean;
-  onClear: () => void;
   /** Confirm (the owner, 2026-12-02): the suggestion is right - the value stays, its line goes. Amber lines only. */
   onConfirm?: () => void;
-  /** The field draws Confirm inside its input (`InFieldConfirm`, the user, 2026-12-10): the line has Clear only. */
+  /** The field draws Confirm inside its input (`InFieldConfirm`, the user, 2026-12-10): the line is the sentence only. */
   confirmInField?: boolean;
 }) {
   return (
     <SharedSuggestedLine
       id={id}
       text={detail ? `${AI_SUGGESTED_CHECK} ${detail}` : AI_SUGGESTED_CHECK}
-      clearLabel={CLEAR_LABEL}
-      onClear={onClear}
       tone={check ? "check" : "suggested"}
       // only on an amber line, where the read is unsure (the owner, 2026-12-02)
       onConfirm={check ? onConfirm : undefined}

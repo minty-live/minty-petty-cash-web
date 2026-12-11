@@ -1034,9 +1034,8 @@ test("the receipt reader: the reading cat, then suggestions in the empty fields,
   await expect(account).toHaveAccessibleDescription("AI suggested. Please check.");
   // the low band and the typed description: never overwritten
   await expect(page.getByRole("textbox", { name: "Description" })).toHaveValue("Taxi");
-  await expect(
-    page.getByRole("button", { name: "Clear the suggested value for this field" }),
-  ).toHaveCount(3);
+  // no Clear on a suggestion line (the user, 2026-12-11)
+  await expect(page.getByRole("button", { name: /^Clear/ })).toHaveCount(0);
   expect(sent).toBeNull();
   await expectNoHorizontalScroll(page);
 

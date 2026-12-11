@@ -8,7 +8,7 @@
  *                and the company's allowance not used up    button), the reading cat in the drop zone; the card
  *                                                          stays usable. Used up: taken, not read, the reason shown
  *   Suggested    a value came back with `applied: true` -> filled in empty fields only, ringed, with
- *                "AI suggested. Please check." (the user, 2026-12-10; every field, teal or orange) and Clear
+ *                "AI suggested. Please check." (the user, 2026-12-10; every field, teal or orange), no Clear (12-11)
  *   Confirmed    the person changes the field          -> the marking goes
  *   Blank        low band (`applied: false`)           -> never filled; at most a note offering it
  *   Unavailable  any failure                           -> nothing at all
@@ -170,9 +170,6 @@ export const FIELD_NAMES: Record<SuggestedField, string> = {
   account: "account",
   description: "description",
 };
-
-/** Clear's accessible name. */
-export const CLEAR_LABEL = "Clear the suggested value for this field";
 
 /** The note's button. */
 export const USE_LABEL = "Use the value from the receipt";

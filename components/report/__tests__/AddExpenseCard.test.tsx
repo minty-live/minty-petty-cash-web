@@ -247,18 +247,19 @@ describe("confirming the reader's suggestions", () => {
     const inside = screen.getByRole("button", { name: "Confirm the description" });
     // in the input's own wrapper, at its right edge; the input leaves room for it
     expect(inside.parentElement).toContainElement(description());
-    expect(inside).toHaveClass("absolute", "right-3");
+    expect(inside).toHaveClass("absolute", "right-2", "rounded-full", "border");
+    expect(inside).not.toHaveClass("underline");
     expect(description()).toHaveClass("pr-24");
-    // the line under it keeps Clear only
+    // the line under it is the sentence alone (no Clear, the user, 2026-12-11)
     const line = document.getElementById("expense_description_suggested")!.parentElement!
       .parentElement!.parentElement!;
     expect(within(line).queryByRole("button", { name: /^Confirm/ })).toBeNull();
-    expect(within(line).getByRole("button", { name: /^Clear/ })).toBeInTheDocument();
-    // the account's too, in its box before the arrow; its line keeps Clear only
+    expect(within(line).queryByRole("button")).toBeNull();
+    // the account's too, in its box before the arrow; its line the sentence alone
     const accountConfirm = screen.getByRole("button", { name: "Confirm the account" });
     expect(accountConfirm).toHaveClass("absolute");
     expect(accountConfirm.closest(".relative")).toContainElement(account());
-    expect(account()).toHaveClass("pr-28");
+    expect(account()).toHaveClass("pr-32");
     const accountLine = document.getElementById("expense_account_code_suggested")!.parentElement!
       .parentElement!.parentElement!;
     expect(within(accountLine).queryByRole("button", { name: /^Confirm/ })).toBeNull();
@@ -270,7 +271,7 @@ describe("confirming the reader's suggestions", () => {
     expect(account()).toHaveValue("Printing & Stationery");
     expect(account()).not.toHaveClass("ring-status-warning-ink");
     expect(screen.queryByRole("button", { name: "Confirm the account" })).toBeNull();
-    expect(account()).not.toHaveClass("pr-28");
+    expect(account()).not.toHaveClass("pr-32");
   });
 
   it("Add with an amber suggestion not confirmed is refused; Go back sends nothing and goes to it", async () => {
@@ -524,26 +525,22 @@ describe("the receipt reader in Add New Expense", () => {
     expect(document.querySelector("video")).toBeNull();
   });
 
-  it("Clear empties a suggested field; typing in one makes it the person's", async () => {
+  it("no Clear on a suggestion line (the user, 2026-12-11): emptying or typing makes a field the person's", async () => {
     api({ suggestions: SUGGESTIONS, reason: null });
     show();
     await attachAndRead(png());
     await waitFor(() => expect(amount()).toHaveValue("48.80"));
-    const clears = screen.getAllByRole("button", {
-      name: "Clear the suggested value for this field",
-    });
-    expect(clears).toHaveLength(4);
-    await userEvent.click(clears[0]);
+    expect(screen.queryByRole("button", { name: /Clear/ })).toBeNull();
+    expect(amount()).toHaveAccessibleDescription("AI suggested. Please check.");
+
+    await userEvent.clear(amount());
     expect(amount()).toHaveValue("");
-    expect(amount()).toHaveFocus();
     expect(amount()).not.toHaveClass("ring-border-selected");
+    expect(amount()).not.toHaveAccessibleDescription(/suggested/);
 
     await userEvent.type(description(), "!");
     expect(description()).toHaveValue("Copy paper!");
     expect(description()).not.toHaveAccessibleDescription(/suggested/);
-    expect(
-      screen.getAllByRole("button", { name: "Clear the suggested value for this field" }),
-    ).toHaveLength(2);
   });
 
   it("leaves a typed amount alone and offers the receipt's reading on a button", async () => {

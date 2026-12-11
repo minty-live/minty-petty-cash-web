@@ -46,7 +46,6 @@ import {
   type AttachmentPreviewItem,
 } from "@/lib/filePreview";
 import {
-  cleared,
   edited,
   entryState,
   FIELD_NAMES,
@@ -423,10 +422,6 @@ export function AddExpenseCard(props: AddExpenseProps) {
             check={check}
             // the user, 2026-12-10: the phrase alone - the amount's conversion only after it
             detail={field === "amount" ? convertedDetail : null}
-            onClear={() => {
-              setEntry((state) => cleared(state, field));
-              document.getElementById(inputId)?.focus();
-            }}
             onConfirm={() => confirmField(field, inputId)}
             confirmInField={confirmInField(field)}
           />
@@ -1174,12 +1169,12 @@ function SearchField({
             blurTimer.current = window.setTimeout(() => show(null), 200);
           }}
           onKeyDown={onKeyDown}
-          className={`${FIELD} ${invalid ? "border-flask-red-500" : "border-flask-gray-300"} ${className} pl-3 ${trailing ? "truncate pr-28" : "pr-10"} text-flask-gray-700 placeholder:text-flask-gray-700`}
+          className={`${FIELD} ${invalid ? "border-flask-red-500" : "border-flask-gray-300"} ${className} pl-3 ${trailing ? "truncate pr-32" : "pr-10"} text-flask-gray-700 placeholder:text-flask-gray-700`}
         />
         {trailing ? (
           // the arrow keeps the right 32px; Confirm sits in the 80px before it
           <div
-            className="absolute inset-y-0 right-8 w-20"
+            className="absolute inset-y-0 right-8 w-24"
             onClickCapture={() => {
               quietFocus.current = true;
               // only the focus this press causes: never a later one
