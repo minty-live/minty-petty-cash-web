@@ -296,7 +296,6 @@ test("Submitted: a failed publish with reasons says them; without any, Flask's f
 });
 
 for (const [why, code, sentence] of [
-  ["settings incomplete", 400, "Xero settings incomplete. Please configure entity settings first."],
   [
     "a system account on a line",
     400,
@@ -350,6 +349,70 @@ test("Submitted: a refusal that needs Xero connected again says so and links to 
   await link.click();
   await page.waitForURL(
     (url) => url.pathname === "/handoff/minty-web" && url.searchParams.get("next") === INTEGRATION,
+  );
+});
+
+const ARCHIVED =
+  "ABC Supplies is archived in Xero, so this wasn't published. Restore it in Xero, or pick another contact, then publish again.";
+const SETTINGS =
+  "Set the Petty Cash contacts in Petty Cash Settings before publishing: Cash Sales contact, Director / Responsible person.";
+/** minty-web's Petty Cash Settings tab, where the three Petty Cash contacts are set. */
+const PETTY_CASH_SETTINGS = `/entity/${companyRef(ENTITY, NAME)}/settings/petty-cash`;
+
+test("Submitted: a contact archived in Xero is said in a pop-up with OK, not a toast, and nothing polls (2026-12-11)", async ({
+  page,
+}) => {
+  const sent = await openSubmitted(page, {
+    onPublish: (route) =>
+      route.fulfill({
+        status: 409,
+        json: {
+          error: ARCHIVED,
+          code: "contact_archived",
+          contact: { id: "c-1", name: "ABC Supplies" },
+        },
+      }),
+  });
+  await page.getByRole("button", { name: "Publish to Xero" }).click();
+  const dialog = page.getByRole("dialog", { name: "Contact archived in Xero" });
+  await expect(dialog.getByText(ARCHIVED)).toBeVisible();
+  await expect(page.locator("[data-toast-type]")).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+  await dialog.getByRole("button", { name: "OK", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(sent.status).toEqual([]);
+  await expect(page.getByRole("button", { name: "Publish to Xero" })).toBeEnabled();
+});
+
+test("Submitted: missing Petty Cash contacts are listed in a pop-up that links to the hub's Petty Cash Settings (2026-12-11)", async ({
+  page,
+}) => {
+  const sent = await openSubmitted(page, {
+    onPublish: (route) =>
+      route.fulfill({
+        status: 400,
+        json: {
+          error: SETTINGS,
+          code: "settings_incomplete",
+          missing: ["Cash Sales contact", "Director / Responsible person"],
+        },
+      }),
+  });
+  await page.getByRole("button", { name: "Publish to Xero" }).click();
+  const dialog = page.getByRole("dialog", { name: "Finish Petty Cash Settings" });
+  await expect(dialog.getByRole("listitem")).toHaveText([
+    "Cash Sales contact",
+    "Director / Responsible person",
+  ]);
+  await expect(page.locator("[data-toast-type]")).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+  expect(sent.status).toEqual([]);
+  const link = dialog.getByRole("link", { name: "Open Petty Cash Settings" });
+  await expectHubHandoff(link, PETTY_CASH_SETTINGS, ENTITY);
+  await link.click();
+  await page.waitForURL(
+    (url) =>
+      url.pathname === "/handoff/minty-web" && url.searchParams.get("next") === PETTY_CASH_SETTINGS,
   );
 });
 

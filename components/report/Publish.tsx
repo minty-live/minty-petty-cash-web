@@ -13,7 +13,7 @@ import {
   runPublish,
   type PublishEnd,
 } from "@/lib/publish";
-import { settingsTabUrl } from "@/lib/settings";
+import { settingsHref, settingsTabUrl } from "@/lib/settings";
 
 /** Where the publish was started: Flask's two pages word their modal and their toasts differently. */
 export type PublishPlace = "submitted" | "history";
@@ -208,6 +208,69 @@ export function ReconnectModal({
   );
 }
 
+/** A refused start the page answers with a pop-up instead of a toast (the user, 2026-12-11). */
+export type PublishNotice =
+  | { code: "contact_archived"; message: string }
+  | { code: "settings_incomplete"; message: string; missing: string[] };
+
+/**
+ * A publish refused before anything was sent, said as a pop-up (the user, 2026-12-11) on
+ * minty-web's dialog: a contact archived in Xero - the API's sentence and OK; or Petty Cash
+ * Settings missing its contacts - what is missing and a way to the hub's Petty Cash Settings tab,
+ * where they are set.
+ */
+export function PublishNoticeDialog({
+  notice,
+  entityId,
+  entityName,
+  onClose,
+}: {
+  notice: PublishNotice;
+  entityId: string;
+  entityName: string;
+  onClose: () => void;
+}) {
+  if (notice.code === "contact_archived")
+    return (
+      <QuestionDialog
+        title="Contact archived in Xero"
+        image="dont"
+        busy={false}
+        hideBack
+        confirmLabel="OK"
+        onConfirm={onClose}
+        onBack={onClose}
+      >
+        <p>{notice.message}</p>
+      </QuestionDialog>
+    );
+  return (
+    <QuestionDialog
+      title="Finish Petty Cash Settings"
+      image="dont"
+      busy={false}
+      confirmLabel="Open Petty Cash Settings"
+      confirmHref={settingsHref(entityId, entityName)}
+      backLabel="Close"
+      onConfirm={() => undefined}
+      onBack={onClose}
+    >
+      {notice.missing.length ? (
+        <>
+          <p>Set these in Petty Cash Settings, then publish again:</p>
+          <ul className="list-inside list-disc space-y-1">
+            {notice.missing.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p>{notice.message}</p>
+      )}
+    </QuestionDialog>
+  );
+}
+
 /**
  * Publish to Xero, as Flask's two pages did it: `ask` opens the republish confirm when one is due,
  * else starts at once; the overlay runs while `lib/publish.ts` polls; the outcome is said as
@@ -239,6 +302,7 @@ export function usePublish({
     slow: boolean;
   } | null>(null);
   const [reconnect, setReconnect] = useState<string | null>(null);
+  const [notice, setNotice] = useState<PublishNotice | null>(null);
   const cancel = useRef<(() => void) | null>(null);
   const changed = useRef(onChanged);
   useEffect(() => {
@@ -282,6 +346,10 @@ export function usePublish({
           break;
         case "refused":
           if (end.reconnect) setReconnect(end.message);
+          else if (end.code === "contact_archived")
+            setNotice({ code: end.code, message: end.message });
+          else if (end.code === "settings_incomplete")
+            setNotice({ code: end.code, message: end.message, missing: end.missing ?? [] });
           // the Submitted page warned of a publish already under way; history said it as an error
           else
             toast(end.message, end.status === 409 && place === "submitted" ? "warning" : "error");
@@ -309,7 +377,7 @@ export function usePublish({
         start,
         onProgress: (percent, label) => setRunning((r) => (r ? { ...r, percent, label } : r)),
         onEnd: (end) => ended(end, republish),
-        // an archived contact the publish uses is restored, and the page says so (owner, 2026-12-02)
+        // a contact archived in Minty is brought back, and the page says so (owner, 2026-12-02)
         onRestored: (contacts) => contacts.forEach((c) => toast(restoredSentence(c.name), "info")),
       });
     },
@@ -345,6 +413,14 @@ export function usePublish({
           entityId={entityId}
           entityName={entityName}
           onClose={() => setReconnect(null)}
+        />
+      ) : null}
+      {notice ? (
+        <PublishNoticeDialog
+          notice={notice}
+          entityId={entityId}
+          entityName={entityName}
+          onClose={() => setNotice(null)}
         />
       ) : null}
       {running ? (

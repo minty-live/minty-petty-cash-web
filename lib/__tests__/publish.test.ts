@@ -101,6 +101,11 @@ describe("publishing again warns it was published before (owner, 2026-12-01)", (
   });
 });
 
+const ARCHIVED =
+  "Kee Wah is archived in Xero, so this wasn't published. Restore it in Xero, or pick another contact, then publish again.";
+const SETTINGS =
+  "Set the Petty Cash contacts in Petty Cash Settings before publishing: Cash Sales contact.";
+
 describe("runPublish", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -309,6 +314,54 @@ describe("runPublish", () => {
         status: 0,
         reconnect: false,
         message: "I couldn't publish that report to Xero. Mind trying again?",
+      },
+    ]);
+
+    const archived = api(
+      () =>
+        Promise.reject(
+          new ApiError(409, ARCHIVED, {
+            error: ARCHIVED,
+            code: "contact_archived",
+            contact: { id: "c-1", name: "Kee Wah" },
+          }),
+        ),
+      [],
+    );
+    const e = run(archived.fetcher);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(e.ends).toEqual([
+      {
+        kind: "refused",
+        status: 409,
+        reconnect: false,
+        message: ARCHIVED,
+        code: "contact_archived",
+        contact: { id: "c-1", name: "Kee Wah" },
+      },
+    ]);
+
+    const unset = api(
+      () =>
+        Promise.reject(
+          new ApiError(400, SETTINGS, {
+            error: SETTINGS,
+            code: "settings_incomplete",
+            missing: ["Cash Sales contact", 7],
+          }),
+        ),
+      [],
+    );
+    const f = run(unset.fetcher);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(f.ends).toEqual([
+      {
+        kind: "refused",
+        status: 400,
+        reconnect: false,
+        message: SETTINGS,
+        code: "settings_incomplete",
+        missing: ["Cash Sales contact"],
       },
     ]);
 

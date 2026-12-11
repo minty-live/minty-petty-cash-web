@@ -31,9 +31,10 @@ export type PublishingStatus = {
 };
 
 /**
- * A contact the report uses that was archived - in Minty or in Xero - and that the publish restored
- * before sending (the owner's final rule, 2026-12-02, replacing C4's "map it now" question). The
- * 202 answer lists them; the page says each one.
+ * A contact the report uses that was archived in Minty, and that the publish brought back before
+ * sending (the owner's rule, 2026-12-02). The 202 answer lists them; the page says each one. One
+ * archived in Xero is no longer restored: the start is refused (`contact_archived`, the user
+ * 2026-12-11).
  */
 export type RestoredContact = { id: string; name: string };
 
@@ -60,12 +61,44 @@ export type PublishEnd =
   | { kind: "failed" }
   /** Still `publishing` after the cap. */
   | { kind: "slow" }
-  /** The start was refused: the API's sentence; `reconnect` when Xero must be connected again. */
-  | { kind: "refused"; message: string; status: number; reconnect: boolean }
+  /**
+   * The start was refused: the API's sentence; `reconnect` when Xero must be connected again;
+   * `code` when the page answers with a pop-up (`RefusedDetail`).
+   */
+  | ({ kind: "refused"; message: string; status: number; reconnect: boolean } & RefusedDetail)
   /** A status read was refused (the report is gone, or the right was taken away). */
   | { kind: "lost"; message: string }
   /** A 401: the browser is already on its way back through Flask's hand-off. */
   | { kind: "signed-out" };
+
+/**
+ * What a refused start carries for its pop-up (the user, 2026-12-11): `contact_archived` with the
+ * contact Xero has archived, or `settings_incomplete` with what Petty Cash Settings still lacks.
+ */
+export type RefusedDetail = {
+  code?: "contact_archived" | "settings_incomplete";
+  contact?: RestoredContact;
+  missing?: string[];
+};
+
+/** A refusal's body read for `RefusedDetail`; only what is well formed is kept. */
+export function refusedDetail(body: unknown): RefusedDetail {
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const contact = b.contact as Record<string, unknown> | null | undefined;
+  if (
+    b.code === "contact_archived" &&
+    contact &&
+    typeof contact.id === "string" &&
+    typeof contact.name === "string"
+  )
+    return { code: b.code, contact: { id: contact.id, name: contact.name } };
+  if (b.code === "settings_incomplete" && Array.isArray(b.missing))
+    return {
+      code: b.code,
+      missing: b.missing.filter((m): m is string => typeof m === "string"),
+    };
+  return {};
+}
 
 /**
  * Publishing again a report that has been in Xero (owner, 2026-12-01): it was published before,
@@ -127,7 +160,7 @@ export type PublishRun = {
   start?: boolean;
   onProgress: (percent: number, label: string) => void;
   onEnd: (end: PublishEnd) => void;
-  /** The archived contacts the start restored (owner, 2026-12-02); called once, only when any. */
+  /** The contacts archived in Minty the start brought back (owner, 2026-12-02); once, only when any. */
   onRestored?: (contacts: RestoredContact[]) => void;
   /** For tests. */
   fetcher?: typeof pettyCashFetch;
@@ -212,6 +245,7 @@ export function runPublish(reportId: string, run: PublishRun): () => void {
             message: err.message,
             status: err.status,
             reconnect: body?.reconnect === true,
+            ...refusedDetail(err.body),
           });
         }
         end({ kind: "refused", message: PUBLISH_WORDS.unreachable, status: 0, reconnect: false });

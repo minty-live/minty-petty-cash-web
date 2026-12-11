@@ -21,7 +21,7 @@ vi.mock("@/lib/useAuth", () => ({
 
 import { ToastProvider } from "@/components/flask/Toasts";
 import { SubmittedPage } from "@/components/report/SubmittedPage";
-import { pettyCashFetch } from "@/lib/apiClient";
+import { ApiError, pettyCashFetch } from "@/lib/apiClient";
 import type { ReportOutcome } from "@/lib/report";
 
 const fetchMock = vi.mocked(pettyCashFetch);
@@ -138,5 +138,81 @@ describe("a report edited after a publish (owner, 2026-12-01)", () => {
     await show(outcome({}));
 
     expect(screen.queryByText("Updated after publishing")).not.toBeInTheDocument();
+  });
+});
+
+describe("a publish refused with a pop-up (the user, 2026-12-11)", () => {
+  const ARCHIVED =
+    "ABC Supplies is archived in Xero, so this wasn't published. Restore it in Xero, or pick another contact, then publish again.";
+  const SETTINGS =
+    "Set the Petty Cash contacts in Petty Cash Settings before publishing: Cash Sales contact, Director / Responsible person.";
+
+  const refuse = (error: ApiError) =>
+    fetchMock.mockImplementation((path: string) =>
+      path.endsWith("/publish") ? Promise.reject(error) : Promise.resolve(outcome({})),
+    );
+
+  it("says a contact archived in Xero in a dialog with OK, not a toast", async () => {
+    await show(outcome({}));
+    refuse(
+      new ApiError(409, ARCHIVED, {
+        error: ARCHIVED,
+        code: "contact_archived",
+        contact: { id: "c-1", name: "ABC Supplies" },
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Publish to Xero/ }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Contact archived in Xero" });
+    expect(dialog).toHaveTextContent(ARCHIVED);
+    expect(document.querySelector("[data-toast-type]")).toBeNull();
+    const buttons = [...dialog.querySelectorAll("button, a")].map((b) => b.textContent);
+    expect(buttons.filter((b) => b === "OK")).toHaveLength(1);
+    expect(buttons).not.toContain("Go back");
+
+    await userEvent.click(screen.getByRole("button", { name: "OK" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Contact archived in Xero" })).toBeNull(),
+    );
+  });
+
+  it("names the missing Petty Cash contacts and links to the hub's Petty Cash Settings", async () => {
+    await show(outcome({}));
+    refuse(
+      new ApiError(400, SETTINGS, {
+        error: SETTINGS,
+        code: "settings_incomplete",
+        missing: ["Cash Sales contact", "Director / Responsible person"],
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Publish to Xero/ }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Finish Petty Cash Settings" });
+    const items = [...dialog.querySelectorAll("li")].map((li) => li.textContent);
+    expect(items).toEqual(["Cash Sales contact", "Director / Responsible person"]);
+    expect(document.querySelector("[data-toast-type]")).toBeNull();
+    const link = screen.getByRole("link", { name: "Open Petty Cash Settings" });
+    const href = new URL(link.getAttribute("href") ?? "", "http://x");
+    expect(href.pathname).toBe("/handoff/minty-web");
+    expect(href.searchParams.get("next")).toMatch(/\/settings\/petty-cash$/);
+
+    // the footer's Close (the corner X is "Close" too)
+    await userEvent.click(screen.getAllByRole("button", { name: "Close" }).at(-1)!);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Finish Petty Cash Settings" })).toBeNull(),
+    );
+  });
+
+  it("still toasts any other refusal", async () => {
+    await show(outcome({}));
+    refuse(
+      new ApiError(409, "This report is still a draft.", {
+        error: "This report is still a draft.",
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Publish to Xero/ }));
+
+    expect(await screen.findByText("This report is still a draft.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
