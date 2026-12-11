@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { useToast } from "@/components/flask/Toasts";
+import { ClosingDoor } from "@/components/report/ClosingDoor";
 import { usePublish } from "@/components/report/Publish";
 import {
   AmberNote,
@@ -53,8 +54,8 @@ function Frame({ children, overlays }: { children: ReactNode; overlays?: ReactNo
 /**
  * The page after a day is submitted - a pixel-faithful port of Flask's ORIGINAL
  * `report/submitted.html`, at Flask's `/entity/<id>/petty-cash/reports/<report id>/submitted`: the
- * teal tick, "Report Submitted / Successfully!" ("Report Published to Xero" once it is in Xero),
- * Export Options (Share), then Publish to Xero, Back to Dashboard and Continue to next day report.
+ * teal tick (Minty closing the door since 2026-12-11, ClosingDoor.tsx), "Report Submitted /
+ * Successfully!" ("Report Published to Xero" once it is in Xero), Export Options (Share), then Publish to Xero, Back to Dashboard and Continue to next day report.
  * Reads `GET /reports/<id>/outcome` (Minty `petty_cash_api/routes/close.py`).
  *
  * Publish to Xero is Flask's own (Publish.tsx, lib/publish.ts): the republish confirm for a report
@@ -168,21 +169,10 @@ function Submitted({
 
   return (
     <Frame overlays={overlays}>
-      <div className="flex size-20 items-center justify-center rounded-full bg-flask-teal text-flask-on-primary shadow-flask-lg">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          className="size-8"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          aria-hidden="true"
-        >
-          <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </div>
+      {/* Minty closing the door, in place of Flask's tick (the user, 2026-12-11) */}
+      <ClosingDoor />
 
-      <h1 className="mt-8 text-2xl font-semibold leading-tight text-flask-slate-800">
+      <h1 className="mt-6 text-2xl font-semibold leading-tight text-flask-slate-800">
         {first}
         <br />
         {second}

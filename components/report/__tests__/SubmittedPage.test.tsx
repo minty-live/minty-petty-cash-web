@@ -4,6 +4,9 @@
 // start tomorrow and the person saw nothing they could act on. A report of today has no next
 // day yet, so the page says so and stays.
 
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,6 +23,13 @@ vi.mock("@/lib/useAuth", () => ({
 }));
 
 import { ToastProvider } from "@/components/flask/Toasts";
+import {
+  CLOSING_DOOR_ASSETS,
+  CLOSING_DOOR_END,
+  CLOSING_DOOR_MP4,
+  CLOSING_DOOR_START,
+  CLOSING_DOOR_WEBM,
+} from "@/components/report/ClosingDoor";
 import { SubmittedPage } from "@/components/report/SubmittedPage";
 import { ApiError, pettyCashFetch } from "@/lib/apiClient";
 import type { ReportOutcome } from "@/lib/report";
@@ -60,6 +70,8 @@ const show = async (answer: ReportOutcome) => {
 };
 
 beforeEach(() => {
+  // jsdom has no media playback
+  HTMLMediaElement.prototype.play = vi.fn(() => Promise.resolve());
   router.push.mockClear();
   sessionStorage.clear();
 });
@@ -71,6 +83,49 @@ describe("the page's frame", () => {
     expect(page).not.toBeNull();
     expect(page?.querySelector(".flask-main-container")).not.toBeNull();
     expect(document.querySelector(".bg-flask-gray-50, .shadow-flask-xl")).toBeNull();
+  });
+});
+
+describe("Minty closing the door (the user, 2026-12-11)", () => {
+  const publicFile = (path: string) =>
+    existsSync(join(process.cwd(), "public", ...path.split("/").filter(Boolean)));
+
+  it("plays once in place of the tick, silent, and stops on its last frame", async () => {
+    await show(outcome({}));
+
+    const video = document.querySelector("video");
+    expect(video).not.toBeNull();
+    expect(video!.loop).toBe(false);
+    expect(video!.muted).toBe(true);
+    expect(video).toHaveAttribute("playsinline");
+    expect(video).toHaveAttribute("aria-hidden", "true");
+    expect(video).toHaveAttribute("poster", CLOSING_DOOR_START);
+    expect([...video!.querySelectorAll("source")].map((s) => s.getAttribute("src"))).toEqual([
+      CLOSING_DOOR_WEBM,
+      CLOSING_DOOR_MP4,
+    ]);
+    expect(document.querySelector("svg path[d='M5 13l4 4L19 7']")).toBeNull();
+  });
+
+  it("shows Minty's last frame, not the film, under reduce motion", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      await show(outcome({}));
+      await waitFor(() => expect(document.querySelector("video")).toBeNull());
+      expect(document.querySelector(`img[src='${CLOSING_DOOR_END}']`)).not.toBeNull();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it("serves every file it draws from public/", () => {
+    for (const file of CLOSING_DOOR_ASSETS) expect(publicFile(file), file).toBe(true);
   });
 });
 
