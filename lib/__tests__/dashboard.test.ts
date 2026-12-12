@@ -11,6 +11,7 @@ import {
   isToday,
   selectedDay,
   depositToConfirm,
+  firstDayNote,
   firstReportDay,
   isClickable,
   lastEditText,
@@ -89,13 +90,20 @@ describe("the calendar", () => {
     expect(isClickable(home(), "2020-01-01")).toBe(true); // no floor at all
   });
 
-  it("before any report, the onboarding start date is the floor, ahead of a draft's date", () => {
+  // The user, 2026-12-12: the first report is the start date's and no other day's.
+  it("before any submitted report, only the start date can be picked", () => {
     const fresh = home({ start_date: "2026-10-05" });
     expect(isClickable(fresh, "2026-10-05")).toBe(true);
     expect(isClickable(fresh, "2026-10-04")).toBe(false);
+    expect(isClickable(fresh, "2026-10-06")).toBe(false);
+    expect(isClickable(fresh, TODAY)).toBe(false);
     expect(dayState(fresh, "2026-10-04")).toBe("idle");
-    const both = home({ start_date: "2026-10-05", draft_date: "2026-10-08" });
-    expect(isClickable(both, "2026-10-06")).toBe(true);
+    const both = home({ start_date: "2026-10-05", draft_date: "2026-10-05" });
+    expect(isClickable(both, "2026-10-06")).toBe(false);
+    // a start date still to come: nothing until it arrives
+    const later = home({ start_date: "2026-10-20" });
+    expect(isClickable(later, "2026-10-20")).toBe(false);
+    expect(isClickable(later, TODAY)).toBe(false);
   });
 
   // The user, 2026-12-07: a company reporting since its start date with nothing submitted yet saw
@@ -106,7 +114,7 @@ describe("the calendar", () => {
     expect(dayState(fresh, "2026-10-05")).toBe("missing");
     expect(dayState(fresh, "2026-10-08")).toBe("missing"); // the draft's day is not submitted either
     expect(dayState(fresh, "2026-10-13")).toBe("missing");
-    expect(dayState(fresh, TODAY)).toBe("open"); // never red: the day is not over
+    expect(dayState(fresh, TODAY)).toBe("idle"); // never red: the day is not over (and not the start date)
     expect(dayState(fresh, "2026-10-15")).toBe("idle"); // the future is never red, nor open
   });
 
@@ -182,7 +190,7 @@ describe("starting a report", () => {
   });
 
   it("never starts a first report in the future either", () => {
-    expect(startProblem(home({ start_date: "2026-10-01" }), "2026-10-15")).toBe(
+    expect(startProblem(home(), "2026-10-15")).toBe(
       "Transaction date cannot be in the future. You can only create reports for dates up to 2026-10-14.",
     );
   });
@@ -194,7 +202,7 @@ describe("starting a report", () => {
     );
   });
 
-  it("before any report, not before the onboarding date", () => {
+  it("before any report with no start date, not before the earliest draft's day", () => {
     const h = home({ draft_date: "2026-10-05" });
     expect(startProblem(h, "2026-10-04")).toBe(
       "Transaction date must be on or after your onboarding date (2026-10-05).",
@@ -202,11 +210,39 @@ describe("starting a report", () => {
     expect(startProblem(h, "2026-10-13")).toBeNull();
     // the future is not (the user, 2026-12-07 - Flask allowed it before the first report)
     expect(startProblem(h, "2026-10-20")).toContain("cannot be in the future");
-    const started = home({ start_date: "2026-10-07", draft_date: "2026-10-09" });
-    expect(startProblem(started, "2026-10-06")).toBe(
-      "Transaction date must be on or after your onboarding date (2026-10-07).",
+  });
+
+  // The user, 2026-12-12: start date 3 Dec, the only first report is 3 Dec - the server's sentences.
+  it("before any submitted report, only on the start date, and not before it comes", () => {
+    const h = home({ start_date: "2026-10-07" });
+    expect(startProblem(h, "2026-10-07")).toBeNull();
+    for (const other of ["2026-10-06", "2026-10-08", TODAY]) {
+      expect(startProblem(h, other)).toBe(
+        "Your first report must be for your start date, 7 Oct 2026. To start from another day, change the start date in Settings.",
+      );
+    }
+    const later = home({ start_date: "2026-10-20" });
+    expect(startProblem(later, "2026-10-20")).toBe(
+      "Your first report opens on 20 Oct 2026, your start date.",
     );
-    expect(startProblem(started, "2026-10-07")).toBeNull();
+    // after the first submitted report, the next day as before
+    const going = home({ start_date: "2026-10-07", published: { "2026-10-07": day() } });
+    expect(startProblem(going, "2026-10-08")).toBeNull();
+  });
+
+  it("says the start date under the calendar until the first report is submitted", () => {
+    expect(firstDayNote(home({ start_date: "2026-10-03" }))).toEqual({
+      lead: "Your start date is 3 Oct 2026.",
+      opensOn: null,
+    });
+    expect(firstDayNote(home({ start_date: "2026-10-20" }))).toEqual({
+      lead: "Your start date is 20 Oct 2026.",
+      opensOn: "Your first report opens on 20 Oct 2026.",
+    });
+    expect(firstDayNote(home())).toBeNull(); // no start date: today's behaviour
+    expect(
+      firstDayNote(home({ start_date: "2026-10-03", published: { "2026-10-03": day() } })),
+    ).toBeNull();
   });
 
   it("a company's first report opens on its onboarding start date", () => {

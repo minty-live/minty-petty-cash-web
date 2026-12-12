@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import {
   dayState,
+  firstDayNote,
   isClickable,
   isToday,
   monthCounts,
@@ -84,10 +85,13 @@ export function ReportCalendar({
   home,
   selected,
   onPick,
+  settingsHref,
 }: {
   home: Home;
   selected: string | null;
   onPick: (day: string) => void;
+  /** The hub's Petty Cash Settings, where the start date is changed (the first report's note). */
+  settingsHref: string;
 }) {
   // Opens on the picked day, else the draft Continue Report resumes (owner, 2026-11-18), else today.
   const [shown, setShown] = useState(() =>
@@ -97,6 +101,8 @@ export function ReportCalendar({
   // "Selected": the day clicked, else the open draft Daily Report Progress shows
   const onScreen = selectedDay(home, selected);
   const counts = monthCounts(home, shown.year, shown.month);
+  // the first report is the start date's (the user, 2026-12-12): said under the grid
+  const note = firstDayNote(home);
 
   return (
     <div className="report_calendar_section">
@@ -212,6 +218,21 @@ export function ReportCalendar({
             Selected
           </span>
         </div>
+        {note ? (
+          <p
+            data-testid="first-day-note"
+            className="border-t border-border-subtle pt-3 text-center text-sm text-flask-gray-700"
+          >
+            {note.opensOn ? (
+              <span className="block font-semibold text-flask-gray-900">{note.opensOn}</span>
+            ) : null}
+            {note.lead} To start from another day, change the start date in{" "}
+            <a href={settingsHref} className="font-semibold text-flask-link underline">
+              Settings
+            </a>
+            .
+          </p>
+        ) : null}
       </div>
     </div>
   );

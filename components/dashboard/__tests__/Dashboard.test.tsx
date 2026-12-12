@@ -202,7 +202,8 @@ describe("the starting cash before the first report", () => {
 
     expect(dialog()).toBeInTheDocument();
     expect(screen.getByLabelText("Start date")).toHaveValue("2026-11-03");
-    expect(screen.getByLabelText("Start date")).toHaveAttribute("max", "2026-11-03");
+    // a later day may be chosen too (the user, 2026-12-12): the first report then opens on it
+    expect(screen.getByLabelText("Start date")).not.toHaveAttribute("max");
     expect(amountField()).toHaveAttribute("aria-required", "true");
     expect(screen.getByRole("note")).toHaveTextContent(
       "Count the cash in your petty cash box at the start of that day and enter it here. Minty tracks every expense and top-up from this amount.",
@@ -234,6 +235,27 @@ describe("the starting cash before the first report", () => {
     expect(leave).toHaveBeenCalledWith(
       expect.stringContaining("/reports/new/opening?transaction_date=2026-11-01"),
     );
+  });
+
+  it("a start date still to come is saved, and nothing opens until that day", async () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+    try {
+      show(newCompany());
+      fireEvent.click(await startButton());
+      fetchMock.mockResolvedValueOnce({ start_date: "2026-11-10", opening_balance: 100 });
+      fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-11-10" } });
+      fireEvent.change(amountField(), { target: { value: "100" } });
+      fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+      await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+      expect(leave).not.toHaveBeenCalled();
+      expect(JSON.parse(sessionStorage.getItem("petty_cash_flash") ?? "{}")).toMatchObject({
+        message: "Your starting cash is saved. Your first report opens on 10 Nov 2026.",
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("refuses an empty amount - never read as 0 - and saves nothing", async () => {

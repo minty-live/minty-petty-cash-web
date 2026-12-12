@@ -384,8 +384,8 @@ export function DepositModal({
 
 /**
  * The starting cash, asked before the company's FIRST report when onboarding skipped it (the user,
- * 2026-11-26): the start date (today by default, never later) and the cash in the petty cash box that
- * day. An empty amount is refused, never read as 0; a 0 typed on purpose goes through. The caller
+ * 2026-11-26): the start date (today by default; a later day too since 2026-12-12 - the first report
+ * then opens on it) and the cash in the petty cash box that day. An empty amount is refused, never read as 0; a 0 typed on purpose goes through. The caller
  * saves it (PUT /opening-balance) and opens that day's Opening step; a refusal comes back as `error`.
  */
 export function OpeningBalanceModal({
@@ -423,7 +423,7 @@ export function OpeningBalanceModal({
   const noteId = `${fieldId}-note`;
   const save = () => {
     if (busy) return;
-    if (!startDate || startDate > today) {
+    if (!startDate) {
       setDateRefused(true);
       dateField.current?.focus();
       return;
@@ -477,10 +477,9 @@ export function OpeningBalanceModal({
             id={dateId}
             type="date"
             value={startDate}
-            max={today}
             onChange={(e) => {
               setStartDate(e.target.value);
-              setDateRefused(e.target.value > today);
+              setDateRefused(false);
             }}
             aria-invalid={dateRefused || undefined}
             aria-describedby={dateRefused ? dateMessageId : undefined}
@@ -490,9 +489,7 @@ export function OpeningBalanceModal({
           />
           {dateRefused ? (
             <FieldMessage id={dateMessageId}>
-              {startDate
-                ? `The start date can't be after today. Choose ${formatDay(today)} or earlier.`
-                : "The start date is still empty. Choose the day to continue."}
+              The start date is still empty. Choose the day to continue.
             </FieldMessage>
           ) : null}
         </div>

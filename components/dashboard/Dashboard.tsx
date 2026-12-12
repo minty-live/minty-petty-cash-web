@@ -27,12 +27,13 @@ import {
   previousDayUnfinished,
   reportSpan,
   setupMissing,
+  shortDay,
   startProblem,
   STEPS,
   type Home,
 } from "@/lib/dashboard";
 import { formatDay, formatDayWithWeekday } from "@/lib/dates";
-import { takeFlash, takeNextDay } from "@/lib/flash";
+import { setFlash, takeFlash, takeNextDay } from "@/lib/flash";
 import { leaveTo } from "@/lib/handoff";
 import { historyHref } from "@/lib/history";
 import { formatMoney } from "@/lib/money";
@@ -226,6 +227,15 @@ function DashboardBody({
         "/opening-balance",
         { method: "PUT", json: { start_date: startDate, opening_balance: amount } },
       );
+      if (saved.start_date > home.server_today) {
+        // a start date still to come (the user, 2026-12-12): nothing opens until that day
+        setFlash(
+          `Your starting cash is saved. Your first report opens on ${shortDay(saved.start_date)}.`,
+          "success",
+        );
+        window.location.reload();
+        return;
+      }
       open(saved.start_date);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) return;
@@ -541,7 +551,12 @@ function DashboardBody({
         </div>
       </div>
 
-      <ReportCalendar home={home} selected={selected} onPick={pick} />
+      <ReportCalendar
+        home={home}
+        selected={selected}
+        onPick={pick}
+        settingsHref={settingsHref(entityId, entityName)}
+      />
     </PhoneCard>
   );
 }

@@ -10,7 +10,7 @@
  * skipped them after a calendar click).
  */
 
-import { addDays, monthGrid } from "@/lib/dates";
+import { addDays, formatDay, monthGrid } from "@/lib/dates";
 import type { WizardStep } from "@/lib/wizardPages";
 
 export type PublishedDay = {
@@ -43,7 +43,8 @@ export type Home = {
     last_edit_seconds: number;
   } | null;
   draft_date: string | null;
-  /** Onboarding's start date (`entity_pettycash_settings.start_date`): the first report's floor. */
+  /** Onboarding's start date (`entity_pettycash_settings.start_date`): the first report's ONLY day
+   * (the user, 2026-12-12) until one is submitted; changed in the hub's Petty Cash Settings. */
   start_date: string | null;
   /**
    * The starting cash is saved (a 0 counts). `false` = not set - onboarding skipped it - and the
@@ -98,16 +99,44 @@ export function firstReportDay(home: Home): string | null {
   return home.start_date <= home.server_today ? home.start_date : null;
 }
 
+/** "3 Dec 2026" - the day as the API's first-report sentences write it. */
+export function shortDay(iso: string): string {
+  return formatDay(iso).replace(/^0/, "");
+}
+
+/** The first report's one day (the user, 2026-12-12): the start date, while nothing is submitted. */
+function firstDayOnly(home: Home): string | null {
+  return reportSpan(home) ? null : home.start_date;
+}
+
+/**
+ * The line under the calendar while the first report is the start date's (the user, 2026-12-12):
+ * "Your start date is 3 Dec 2026." then "To start from another day, change the start date in
+ * Settings." (the page links Settings), and for a start date still to come, the day it opens.
+ * Null once a report is submitted, or with no start date (today's rules).
+ */
+export function firstDayNote(home: Home): { lead: string; opensOn: string | null } | null {
+  const start = firstDayOnly(home);
+  if (!start) return null;
+  return {
+    lead: `Your start date is ${shortDay(start)}.`,
+    opensOn: start > home.server_today ? `Your first report opens on ${shortDay(start)}.` : null,
+  };
+}
+
 /**
  * Whether a calendar day does anything when tapped (Flask's `isClickable`): today; a submitted day;
  * the day after the last submitted report; and, before any report, a past day on or after the
  * onboarding floor. Never a future day (the user, 2026-12-07 - Flask opened them before the first
- * report, and the day after the last report even when that was tomorrow).
+ * report, and the day after the last report even when that was tomorrow). With a start date and
+ * nothing submitted, the start date and no other day (the user, 2026-12-12).
  */
 export function isClickable(home: Home, day: string): boolean {
   if (day > home.server_today) return false;
-  if (day === home.server_today) return true;
   if (home.published[day]) return true;
+  const only = firstDayOnly(home);
+  if (only) return day === only;
+  if (day === home.server_today) return true;
   const span = reportSpan(home);
   if (span) return day === addDays(span.latest, 1);
   const floor = onboardingFloor(home);
@@ -231,6 +260,12 @@ export function startProblem(home: Home, day: string): string | null {
     if (day !== expected) {
       return `Transaction date must be ${expected}, the day after your last submitted report (${span.latest}).`;
     }
+  } else if (home.start_date) {
+    // the start date and no other day (the user, 2026-12-12) - the API's own 422 / 409 sentences
+    if (day !== home.start_date)
+      return `Your first report must be for your start date, ${shortDay(home.start_date)}. To start from another day, change the start date in Settings.`;
+    if (home.start_date > home.server_today)
+      return `Your first report opens on ${shortDay(home.start_date)}, your start date.`;
   } else {
     const floor = onboardingFloor(home);
     if (floor && day < floor)

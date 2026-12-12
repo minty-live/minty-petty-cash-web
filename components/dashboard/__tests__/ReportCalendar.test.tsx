@@ -42,13 +42,64 @@ const home: Home = {
   permissions: { read_only: false, correct_deposit: true },
 };
 
+const SETTINGS = "https://my.example/entity/x/settings/petty-cash";
+
 const show = (selected: string | null = "2026-10-10") => {
   const onPick = vi.fn();
-  const view = render(<ReportCalendar home={home} selected={selected} onPick={onPick} />);
+  const view = render(
+    <ReportCalendar home={home} selected={selected} onPick={onPick} settingsHref={SETTINGS} />,
+  );
   return { ...view, onPick };
 };
 
 describe("ReportCalendar", () => {
+  // The user, 2026-12-12: the first report is the start date's - one day open, and a note says why.
+  it("before any submitted report, opens only the start date and links Settings", async () => {
+    const fresh: Home = {
+      ...home,
+      published: {},
+      latest: { ...home.latest, date: null },
+      start_date: "2026-10-03",
+    };
+    const onPick = vi.fn();
+    render(<ReportCalendar home={fresh} selected={null} onPick={onPick} settingsHref={SETTINGS} />);
+    const enabled = screen
+      .getAllByRole("button")
+      .filter((b) => /^\d+$/.test(b.textContent ?? "") && !b.hasAttribute("disabled"));
+    expect(enabled.map((b) => b.textContent)).toEqual(["3"]);
+    await userEvent.click(enabled[0]);
+    expect(onPick).toHaveBeenCalledWith("2026-10-03");
+    const note = screen.getByTestId("first-day-note");
+    expect(note).toHaveTextContent(
+      "Your start date is 3 Oct 2026. To start from another day, change the start date in Settings.",
+    );
+    expect(within(note).getByRole("link", { name: "Settings" })).toHaveAttribute("href", SETTINGS);
+  });
+
+  it("a start date still to come: no day open, and the day it opens", () => {
+    const later: Home = {
+      ...home,
+      published: {},
+      latest: { ...home.latest, date: null },
+      start_date: "2026-10-20",
+    };
+    render(
+      <ReportCalendar home={later} selected={null} onPick={vi.fn()} settingsHref={SETTINGS} />,
+    );
+    const enabled = screen
+      .getAllByRole("button")
+      .filter((b) => /^\d+$/.test(b.textContent ?? "") && !b.hasAttribute("disabled"));
+    expect(enabled).toEqual([]);
+    expect(screen.getByTestId("first-day-note")).toHaveTextContent(
+      "Your first report opens on 20 Oct 2026.",
+    );
+  });
+
+  it("says nothing once a report is submitted", () => {
+    show();
+    expect(screen.queryByTestId("first-day-note")).toBeNull();
+  });
+
   it("sits in one bordered card under its heading", () => {
     show();
     const card = screen.getByRole("heading", { name: "Report Calendar" }).nextElementSibling;
