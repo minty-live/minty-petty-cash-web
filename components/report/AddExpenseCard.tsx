@@ -50,7 +50,9 @@ import {
   entryState,
   FIELD_NAMES,
   MISSING_TEXT,
+  AI_READ_ID,
   NEW_SUPPLIER_TOKEN,
+  readIdOf,
   rateMissingText,
   readerOff,
   readSupplier,
@@ -246,6 +248,9 @@ export function AddExpenseCard(props: AddExpenseProps) {
   // gave - kept with the line only while the amount still holds that figure - or the currency no
   // rate was found for
   const [exchange, setExchange] = useState<{ how: Exchange; converted: string } | null>(null);
+  // the read the card was filled from, sent with the line (the user, 2026-12-23: what the AI
+  // answered is kept beside what is saved); another receipt forgets it
+  const [readId, setReadId] = useState<string | null>(null);
   const [rateMissing, setRateMissing] = useState<string | null>(null);
   // the supplier's name as the last read receipt prints it, said beside the picked contact
   // several receipts in one file - the only refusal (the user, 2026-11-25): nothing filled, and
@@ -274,6 +279,7 @@ export function AddExpenseCard(props: AddExpenseProps) {
       });
       entryRef.current = next;
       setEntry(next);
+      setReadId(readIdOf(suggestions));
       const how = exchangeOf(suggestions);
       setExchange(
         how && suggestions.amount?.value ? { how, converted: suggestions.amount.value } : null,
@@ -521,6 +527,7 @@ export function AddExpenseCard(props: AddExpenseProps) {
     if (converted)
       for (const [name, value] of Object.entries(exchangeFields(converted)))
         form.append(name, value);
+    if (readId) form.append(AI_READ_ID, readId);
     return sendNew(form);
   }
 
@@ -579,6 +586,8 @@ export function AddExpenseCard(props: AddExpenseProps) {
     const form = new FormData();
     for (const [name, value] of Object.entries(changes)) form.append(name, value);
     if (newReceipt) form.append("receipt", newReceipt, newReceipt.name);
+    // the new receipt's read
+    if (newReceipt && readId) form.append(AI_READ_ID, readId);
     // a new receipt's conversion goes with its amount (a changed amount without it clears the old one)
     if (converted) {
       if (!form.has("amount")) form.append("amount", String(parseMoney(amount)));
@@ -687,6 +696,7 @@ export function AddExpenseCard(props: AddExpenseProps) {
           setEntry(withoutSuggestions);
           setAiFilled(false);
           setExchange(null);
+          setReadId(null);
           setRateMissing(null);
           setRefused(null);
           setDocumentWarning(null);

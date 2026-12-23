@@ -39,6 +39,7 @@ import {
   FIELD_NAMES,
   readerOff,
   RECEIPT_LATCH,
+  rememberReadId,
   USE_LABEL,
   type ExtractAnswer,
   type SuggestedField,
@@ -76,12 +77,14 @@ export function useReceiptReader(
     onWarning,
     post: async (form, signal) => {
       if (day) form.append("transaction_date", day);
-      return pettyCashFetch<ExtractAnswer>(EXTRACT_PATH, {
-        method: "POST",
-        form,
-        signal,
-        onUnauthorized: "reject",
-      });
+      return rememberReadId(
+        await pettyCashFetch<ExtractAnswer>(EXTRACT_PATH, {
+          method: "POST",
+          form,
+          signal,
+          onUnauthorized: "reject",
+        }),
+      );
     },
   });
 }

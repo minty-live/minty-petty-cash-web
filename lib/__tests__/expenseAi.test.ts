@@ -478,3 +478,19 @@ describe("a receipt in another currency", () => {
     );
   });
 });
+
+describe("the read a line was filled from (the user, 2026-12-23)", () => {
+  it("is found by the suggestions the reader handed over, and only for an answer that had them", async () => {
+    const { rememberReadId, readIdOf } = await import("@/lib/expenseAi");
+    const suggestions = {} as Parameters<typeof readIdOf>[0];
+    const answer = { suggestions, reason: null, read_id: "4f1c0b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f" };
+    expect(rememberReadId(answer)).toBe(answer);
+    expect(readIdOf(suggestions)).toBe("4f1c0b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f");
+    // another answer's suggestions, or one without a read id, name no read
+    expect(readIdOf({} as Parameters<typeof readIdOf>[0])).toBeNull();
+    const bare = {} as Parameters<typeof readIdOf>[0];
+    rememberReadId({ suggestions: bare, reason: null });
+    expect(readIdOf(bare)).toBeNull();
+    expect(rememberReadId({ suggestions: null, reason: "provider_error" }).suggestions).toBeNull();
+  });
+});

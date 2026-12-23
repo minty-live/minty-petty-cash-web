@@ -88,8 +88,34 @@ export function rateMissingText(currency: string, code: string | null): string {
     : `I couldn't get an exchange rate for ${currency}. Enter the amount yourself.`;
 }
 
-/** What the extract route answers: suggestions, or null and a reason code (shown to nobody). */
-export type ExtractAnswer = { suggestions: Suggestions | null; reason: string | null };
+/**
+ * What the extract route answers: suggestions, or null and a reason code (shown to nobody). With
+ * suggestions comes `read_id`: the read, sent back with the line as `ai_read_id` so the API keeps
+ * what the AI answered beside what was saved (the user, 2026-12-23).
+ */
+export type ExtractAnswer = {
+  suggestions: Suggestions | null;
+  reason: string | null;
+  read_id?: string;
+};
+
+/** The line's form field naming the read it was filled from. */
+export const AI_READ_ID = "ai_read_id";
+
+// each answer's read, by its suggestions object - the one the reader hands the card - so only a
+// read whose suggestions the card took is ever sent back
+const READ_IDS = new WeakMap<object, string>();
+
+/** Note an answer's read against its suggestions; the answer is returned as it came. */
+export function rememberReadId(answer: ExtractAnswer): ExtractAnswer {
+  if (answer.suggestions && answer.read_id) READ_IDS.set(answer.suggestions, answer.read_id);
+  return answer;
+}
+
+/** The read these suggestions came from, or null. */
+export function readIdOf(suggestions: Suggestions): string | null {
+  return READ_IDS.get(suggestions) ?? null;
+}
 
 /** The fields a suggestion can fill. */
 export type SuggestedField = "amount" | "supplier" | "account" | "description";
