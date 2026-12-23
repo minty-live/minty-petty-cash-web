@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { ToastProvider } from "@/components/flask/Toasts";
 import { ModuleOffDialog } from "@/components/ui/ModuleOffDialog";
 import { SidebarShell } from "@/components/ui/SidebarShell";
+import { UsageTrackerHost } from "@/components/ui/UsageTrackerHost";
 
 import { ThemeScript } from "@minty/shared/theme";
 import { SessionExpiredHost } from "@minty/shared/ui";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <ModuleOffDialog />
         </ToastProvider>
         <SessionExpiredHost />
+        <UsageTrackerHost />
       </body>
     </html>
   );

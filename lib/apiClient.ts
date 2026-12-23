@@ -17,9 +17,13 @@
  *   the way back to this page (lib/sessionExpired.ts).
  * - Every other non-2xx rejects with an `ApiError` carrying the status and the body's `error`
  *   sentence - the API answers `{"error": "<sentence>"}`, and screens show it as it stands.
+ * - Every call sends a fresh `X-Request-ID` and this tab's `X-Minty-Session` (ui_event,
+ *   2026-12-22): the API's error row carries both, a refusal's `requestId` names the call, and
+ *   the failure is noted so the error toast it causes names it too (`noteFailure`).
  */
 
 import { goToTermsPanel, isTermsOwed } from "@minty/shared/termsOwed";
+import { noteFailure, tabSessionId, uuid } from "@minty/shared/tracker";
 
 import { getAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
@@ -30,12 +34,20 @@ import { isSessionExpired } from "@/lib/sessionExpired";
 export class ApiError extends Error {
   readonly status: number;
   readonly body: unknown;
+  /** The `X-Request-ID` the refused call was sent with. */
+  readonly requestId: string | null;
 
-  constructor(status: number, message: string, body: unknown = null) {
+  constructor(
+    status: number,
+    message: string,
+    body: unknown = null,
+    requestId: string | null = null,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.body = body;
+    this.requestId = requestId;
   }
 }
 
@@ -99,12 +111,21 @@ async function send(
   headers.set("Accept", accept);
   if (auth?.token) headers.set("Authorization", `Bearer ${auth.token}`);
   if (json !== undefined) headers.set("Content-Type", "application/json");
+  const requestId = uuid();
+  headers.set("X-Request-ID", requestId);
+  headers.set("X-Minty-Session", tabSessionId());
 
-  const res = await fetch(`${base}${withQuery(path, query)}`, {
-    ...rest,
-    headers,
-    body: form ?? (json === undefined ? undefined : JSON.stringify(json)),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${base}${withQuery(path, query)}`, {
+      ...rest,
+      headers,
+      body: form ?? (json === undefined ? undefined : JSON.stringify(json)),
+    });
+  } catch (dropped) {
+    noteFailure(dropped);
+    throw dropped;
+  }
 
   if (res.status === 401) {
     // The sign-in behind the token has ended (`reason: session_expired`, 2026-11-19): say so and
@@ -120,7 +141,14 @@ async function send(
     // Petty Cash is off - its free trial ended mid-session, say (2026-12-04): the dialog says so,
     // with the way to Module & Subscription, in place of an error toast per action.
     if (isModuleOff(res.status, body)) announceModuleOff(body);
-    throw new ApiError(res.status, errorSentence(body) ?? HOUSE_FALLBACK, body);
+    const refused = new ApiError(
+      res.status,
+      errorSentence(body) ?? HOUSE_FALLBACK,
+      body,
+      requestId,
+    );
+    noteFailure(refused);
+    throw refused;
   }
   return res;
 }

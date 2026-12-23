@@ -46,6 +46,7 @@ const nextConfig: NextConfig = {
     PETTY_CASH_API_URL: process.env.PETTY_CASH_API_URL ?? "",
     SUBSCRIPTION_API_URL: process.env.SUBSCRIPTION_API_URL ?? "",
     PAYMENT_REQUEST_WEB_URL: process.env.PAYMENT_REQUEST_WEB_URL ?? "",
+    APP_VERSION: (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 12),
   },
   /**
    * Next 16 refuses dev-only requests (HMR, the hydration payload) from an origin other than the

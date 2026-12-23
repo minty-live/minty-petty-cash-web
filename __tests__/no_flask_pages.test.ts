@@ -68,6 +68,12 @@ const ALLOWED: Record<string, { pattern: RegExp; why: string }[]> = {
   "lib/apiClient.ts": [
     { pattern: /^ACCOUNTS_API_URL, path, init\)/, why: "mintyFetch - Flask's JSON hub API" },
   ],
+  "components/ui/UsageTrackerHost.tsx": [
+    {
+      pattern: /^ACCOUNTS_API_URL\}$/,
+      why: "the usage tracker's base: it posts only to accounts-api's /api/v1/ui-events",
+    },
+  ],
 };
 
 function sources(dir: string): string[] {

@@ -2,13 +2,16 @@
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 
+import { trackErrorToast } from "@minty/shared/tracker";
+
 import { moduleOffReason } from "@/lib/moduleOff";
 
 /**
  * Flask's toasts (`templates/components/flash_messages.html`), exactly: a stack top-right, 320px
  * wide; each a white card with a 1px grey border and a 4px radius, its kind as a bold label
  * ("Success", "Error", "Warning", "Information"), the message in grey, a "×" to dismiss, gone
- * after 4 seconds. Errors are announced as alerts, the rest as status.
+ * after 4 seconds. Errors are announced as alerts, the rest as status. An error toast is an
+ * `error_shown` usage record, named by the call that failed just before it (`trackErrorToast`).
  */
 
 export type ToastKind = "success" | "error" | "warning" | "info";
@@ -39,6 +42,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       // Petty Cash went off mid-session: ModuleOffDialog says so once - no error toast per action.
       if (kind === "error" && moduleOffReason() !== null) return;
       const id = nextId++;
+      if (kind === "error") trackErrorToast();
       setToasts((all) => [...all, { id, kind, message }]);
       window.setTimeout(() => dismiss(id), SHOW_MS);
     },

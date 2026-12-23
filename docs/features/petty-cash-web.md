@@ -1,10 +1,9 @@
 # minty-petty-cash-web - the app, its sign-in and its backends
 
-Petty Cash's own front end (Next.js 16, Tailwind v4, port **3010**). It is replacing the Petty Cash pages in Minty (the Flask app) and redesigning them to the owner's guidelines (Parts 13-15, `Minty/docs/design/`).
+Petty Cash's own front end (Next.js 16, Tailwind v4, port **3010**). It replaced the Petty Cash pages of Minty (the Flask app, retired 2026-11-06), redesigned to the owner's guidelines (`Minty/docs/design/`).
 
-- `main` is the Flask look and production (`pettycash.dailyminty.com`, from the Step 5 apply).
-- `development` is the Part 15 redesign (`dev-pettycash.` and previews). The two are separate tracks: never fast-forward one into the other.
-- Flask's own Petty Cash dashboard and report history hand over to this app wherever Flask has `PETTY_CASH_WEB_URL` set (Minty `blueprints/entity/routes/list.py::report_dashboard`, `blueprints/report/routes/history.py`).
+- `main` is production (`pettycash.dailyminty.com`), released by a pull request `development` → `main` and deployed by hand (`C:\Github\CLAUDE.md` _Branches_).
+- `development` is `main`'s line, where work lands: `staging-pettycash.` on live (`dev-pettycash.` until 2026-12-22) and previews. Prestaging's fork (`MintyPrestaging/minty-petty-cash-web`) deploys its `main` to `dev-pettycash.`.
 
 ## Addresses
 
@@ -564,7 +563,7 @@ What it keeps from Flask:
   - **Submitted page:** for a report in Xero ("Republish to Xero"), and for one edited after a publish (it reads "Publish to Xero", with the "Updated after publishing" note above it), as the outcome's `xero.was_published` says (Flask's `was_previously_published`, decided by the API): that sentence and "Do you wish to continue?".
   - **Report history:** Republish (a report in Xero, or a failed publish) always asks "Still want to go ahead?", and adds that sentence only for a report fully in Xero (a partly published one is re-sent selectively). Publish asks, with it, for a report edited after a publish (`was_published`; its badge reads Updated).
   - A report never in Xero publishes at once.
-- **The full-screen overlay:** the spinner, "Publishing to Xero..." ("Republishing to Xero..." after the confirm), the bar and its percentage (5% "Initiating...", 10% "Sending request to Xero...", 15%, then a step towards 85% at each read) and "Please do not close or navigate away.".
+- **The full-screen overlay:** the spinner, "Publishing to Xero..." ("Republishing to Xero..." after the confirm), the bar and its percentage (5% "Initiating...", 10% "Sending request to Xero...", 15%, then a step towards 85% at each read) and "Please do not close or navigate away.". Since 2026-12-21 (the user) it is `@minty/shared/ui`'s `PublishingOverlay` (v0.72, `progress: { kind: "percent" }`), the same overlay Payment Request shows, in the shared colours instead of Flask's.
 - **The polling:** every 2 seconds until the status is no longer `publishing`, at most 90 times (three minutes) - Flask's interval and cap. A dropped connection or a server error keeps asking, as Flask's did.
 - **The outcome**, after the bar shows full for 600 ms ("Published successfully!" / "Partially published"), as Flask's toast:
   - published: "Report Successfully Published" / "Report Successfully Republished" on the Submitted page, which is then read again, so it says "Report Published to Xero / Successfully!" and offers Republish; "Report published to Xero successfully!" on history;
@@ -612,3 +611,13 @@ v0.49, carrying up to 5 attached files (user, 2026-12-04) - which mails `CONTACT
 person as Reply-To.
 Tested in `components/ui/__tests__/ContactLauncher.test.tsx`; `/contact/minty-cat.webp` is in
 `public/`.
+
+## Usage and error tracking (2026-12-22)
+
+`components/ui/UsageTrackerHost.tsx` (`app="petty_cash"`, drawn in `app/layout.tsx`) sends a
+`page_view` and `page_leave` per page, named by its template - a report's `[step]` is put back
+(`.../reports/new/expense`), never an id. `lib/apiClient.ts` sends a fresh `X-Request-ID` and the
+tab's `X-Minty-Session` on every call and notes a failure, so the error toast that follows
+(`components/flask/Toasts.tsx`) names its code and request; a crash shows `app/error.tsx` /
+`app/global-error.tsx` (`@minty/shared/errorBoundary`). The whole design:
+`minty-accounts-api/docs/features/ui-events.md`.
